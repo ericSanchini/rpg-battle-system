@@ -32,6 +32,8 @@ const enemies = [
   },
 ];
 
+const battleLog = [];
+
 const findCharacter = (heroes, name) => {
   const character = heroes.find((hero) => {
     return hero.name === name;
@@ -185,13 +187,7 @@ const selectRandomTarget = (characters) => {
   const randomHero = livingHeroes[randomHeroesIndex];
   return randomHero;
 };
-// Step 3 — Requirements
-// 1. Check whether the attacking enemy is alive.
-// 2. If the enemy is dead, return "This enemy cannot attack."
-// 3. Select a random living hero using selectRandomTarget().
-// 4. If there are no living targets, return "No remaining targets."
-// 5. Inflict damage using takeDamage() and the enemy's attack property.
-// 6. Return a string describing the attack using a template literal.
+
 const enemyTurn = (enemy, heroes) => {
   const target = selectRandomTarget(heroes);
   const attacker = findCharacter(enemies, enemy);
@@ -206,4 +202,11 @@ const enemyTurn = (enemy, heroes) => {
   return `${enemy} attacked ${target.name} for ${attacker.attack} ${target.name}'s health is now ${target.health}`;
 };
 
-console.log(enemyTurn("Goblin", party));
+const enemyPartyTurn = (enemies, heroes) => {
+  for (enemy of enemies) {
+    enemyTurn(enemies, heroes);
+    battleLog.push(enemyTurn);
+  }
+};
+
+console.log(enemyPartyTurn(enemies, party));
