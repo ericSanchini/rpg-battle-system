@@ -17,7 +17,8 @@ const party = [
 const enemies = [
     { name: "Goblin", health: 200, maxHealth: 200, isAlive: true },
     { name: "Orc", health: 400, maxHealth: 400, isAlive: true },
-    { name: "Dark Knight", health: 600, maxHealth: 600, isAlive: true }
+    { name: "Dark Knight", health: 600, maxHealth: 600, isAlive: true },
+    { name: "Dark Mage", health: 300, maxHealth: 300, isAlive: true }
 ];
 
 const findCharacter = (heroes, name) => {
@@ -199,3 +200,29 @@ const needsHealing = (heroes) => {
   const hasInjuredCharacters = heroes.some((hero)=>hero.isAlive && hero.health < hero.maxHealth)
   return hasInjuredCharacters
 }
+
+const selectRandomTarget = (characters) => {
+   const isAnyoneAlive = hasSurvivor(characters)
+    if(!isAnyoneAlive){
+      return null
+    }else{
+      const livingHeroes = characters.filter((character)=>
+        character.isAlive === true)
+        console.log(livingHeroes)
+      const randomHeroesIndex = Math.floor(Math.random() * livingHeroes.length)
+      console.log(randomHeroesIndex)
+      
+      const randomHero = livingHeroes[randomHeroesIndex]
+return randomHero
+    }
+    
+    
+
+  
+}
+
+console.log(selectRandomTarget(party))
+console.log(selectRandomTarget(party))
+console.log(selectRandomTarget(party))
+console.log(selectRandomTarget(party))
+console.log(selectRandomTarget(party))
