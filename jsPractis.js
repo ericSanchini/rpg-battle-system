@@ -1,8 +1,8 @@
-// const testParty = [
-//     { name: "Cloud", health: 500, maxHealth: 500, isAlive: true },
-//     { name: "Tifa", health: 100, maxHealth: 300, isAlive: true },
-//     { name: "Barret", health: 0, maxHealth: 400, isAlive: false }
-// ];
+const testParty = [
+  { name: "Cloud", health: 500, maxHealth: 500, isAlive: true },
+  { name: "Tifa", health: 100, maxHealth: 300, isAlive: true },
+  { name: "Barret", health: 0, maxHealth: 400, isAlive: false },
+];
 
 const party = [
   { name: "Eric", health: 500, maxHealth: 500, attack: 200, isAlive: true },
@@ -154,23 +154,25 @@ const autoRevive = (heroes) => {
   return target;
 };
 
-const healerTurn = (heroes, amount) => {
-  const allAlive = isEveryoneAlive(heroes);
-  if (!allAlive) {
-    return autoRevive(heroes);
-  }
-  const hasInjuredCharacters = needsHealing(heroes);
-  if (hasInjuredCharacters) {
-    return autoHeal(heroes, amount);
-  }
-  return "No healing or resurrection needed";
-};
-
 const needsHealing = (heroes) => {
   const hasInjuredCharacters = heroes.some(
     (hero) => hero.isAlive && hero.health < hero.maxHealth,
   );
   return hasInjuredCharacters;
+};
+
+const healerTurn = (heroes, amount) => {
+  const allAlive = isEveryoneAlive(heroes);
+  if (!allAlive) {
+    const revivedCharacter = autoRevive(heroes);
+    return `${revivedCharacter.name} was resurrected with ${revivedCharacter.health} HP`;
+  }
+  const hasInjuredCharacters = needsHealing(heroes);
+  if (hasInjuredCharacters) {
+    const healedCharacter = autoHeal(heroes, amount);
+    return `${healedCharacter.name} was healed and now has ${healedCharacter.health}/${healedCharacter.maxHealth} HP`;
+  }
+  return "No healing or resurrection needed";
 };
 
 const selectRandomTarget = (characters) => {
@@ -199,21 +201,6 @@ const characterTurn = (name, attackers, defenders) => {
   return `${attacker.name} attacked ${target.name} for ${attacker.attack}, ${target.name} now has ${target.health}`;
 };
 
-// const enemyPartyTurn = (enemies, heroes) => {
-//   const battleLog = [];
-//   for (const enemy of enemies) {
-//     if (!hasSurvivor(heroes)) {
-//       break;
-//     }
-//     if (enemy.isAlive === false) {
-//       continue;
-//     }
-//     const attackResult = characterTurn(enemy.name, enemies, heroes);
-//     battleLog.push(attackResult);
-//   }
-//   return battleLog;
-// };
-
 const partyTurn = (attackers, defenders) => {
   const battleLog = [];
   for (const attacker of attackers) {
@@ -228,21 +215,6 @@ const partyTurn = (attackers, defenders) => {
   }
   return battleLog;
 };
-
-// const heroPartyTurn = (heroes, enemies) => {
-//   const battleLog = [];
-//   for (const hero of heroes) {
-//     if (!hasSurvivor(enemies)) {
-//       break;
-//     }
-//     if (hero.isAlive === false) {
-//       continue;
-//     }
-//     const attackResult = characterTurn(hero.name, heroes, enemies);
-//     battleLog.push(attackResult);
-//   }
-//   return battleLog;
-// };
 
 const battleRound = (heroes, enemies, healAmount) => {
   const battleLog = [];
@@ -297,4 +269,22 @@ const simulateBattle = (heroes, enemies, healAmount) => {
   return battleLog;
 };
 
-console.log(simulateBattle(party, enemies, 100));
+const battleLog = simulateBattle(party, enemies, 100);
+
+const isCriticalHit = (criticalChance) => {
+  const roll = Math.random();
+  return roll < criticalChance;
+};
+
+const calculateAttackDamage = (attacker, criticalChance) => {
+  const isCritical = isCriticalHit(criticalChance);
+  if (isCritical) {
+    return attacker.attack * 2;
+  }
+  return attacker.attack;
+};
+
+console.log(calculateAttackDamage(party[0], 0));
+console.log(calculateAttackDamage(party[0], 1));
+console.log(calculateAttackDamage(party[0], 0.2));
+console.log(calculateAttackDamage(enemies[0], 1));
