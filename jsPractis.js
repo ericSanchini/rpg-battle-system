@@ -189,7 +189,6 @@ const selectRandomTarget = (characters) => {
 const enemyTurn = (enemy, heroes) => {
   const target = selectRandomTarget(heroes);
   const attacker = findCharacter(enemies, enemy);
-  console.log(attacker);
   if (!attacker || attacker.isAlive === false) {
     return "This enemy cannot attack";
   }
@@ -262,4 +261,47 @@ const battleRound = (heroes, enemies, healAmount) => {
   return battleLog;
 };
 
-console.log(battleRound(party, enemies, 100));
+// Instructions
+// 1. Create an arrow function named getBattleStatus with two parameters:
+//    - heroes — an array of hero objects.
+//    - enemies — an array of enemy objects.
+// 2. Call hasSurvivor(heroes) and store the returned Boolean in heroesAlive.
+// 3. Call hasSurvivor(enemies) and store the returned Boolean in enemiesAlive.
+// 4. If both Booleans are false, return "Draw".
+// 5. If heroesAlive is false, return "Defeat".
+// 6. If enemiesAlive is false, return "Victory".
+// 7. Otherwise, return "Ongoing".
+// Testing
+// Comment out this existing test:
+// // console.log(battleRound(party, enemies, 100));
+
+// Then run these four tests after writing your new function:
+// console.log(getBattleStatus(party, enemies));
+// console.log(getBattleStatus(party, []));
+// console.log(getBattleStatus([], enemies));
+// console.log(getBattleStatus([], []));
+
+// Expected output:
+// Ongoing
+// Victory
+// Defeat
+// Draw
+const getBattleStatus = (heroes, enemies) => {
+  const heroesAlive = hasSurvivor(heroes);
+  const enemiesAlive = hasSurvivor(enemies);
+  if (!heroesAlive && !enemiesAlive) {
+    return "Draw";
+  }
+  if (!heroesAlive) {
+    return "Defeat";
+  }
+  if (!enemiesAlive) {
+    return "Victory";
+  }
+  return "Ongoing";
+};
+
+console.log(getBattleStatus(party, enemies));
+console.log(getBattleStatus(party, []));
+console.log(getBattleStatus([], enemies));
+console.log(getBattleStatus([], []));
