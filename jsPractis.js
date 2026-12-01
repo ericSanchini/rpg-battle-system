@@ -7,10 +7,10 @@
 const party = [
   { name: "Eric", health: 500, maxHealth: 500, attack: 200, isAlive: true },
   { name: "Ren", health: 300, maxHealth: 300, attack: 130, isAlive: true },
-  { name: "Geoff", health: 250, maxHealth: 400, attack: 100, isAlive: true },
+  { name: "Geoff", health: 400, maxHealth: 400, attack: 100, isAlive: true },
   { name: "Oz", health: 250, maxHealth: 250, attack: 100, isAlive: true },
   { name: "Bo", health: 450, maxHealth: 450, attack: 100, isAlive: true },
-  { name: "Fuksan", health: 100, maxHealth: 100, attack: 10, isAlive: false },
+  { name: "Fuksan", health: 0, maxHealth: 100, attack: 10, isAlive: false },
 ];
 
 const enemies = [
@@ -228,7 +228,38 @@ const heroTurn = (name, heroes, enemies) => {
   return `${name} attacked ${target.name} for ${attacker.attack}, ${target.name} now has ${target.health}`;
 };
 
-console.log(heroTurn("Unknown", party, enemies));
-console.log(heroTurn("Fuksan", party, enemies));
-console.log(heroTurn("Eric", party, []));
-console.log(heroTurn("Eric", party, enemies));
+const heroPartyTurn = (heroes, enemies) => {
+  const battleLog = [];
+  for (const hero of heroes) {
+    if (!hasSurvivor(enemies)) {
+      break;
+    }
+    if (hero.isAlive === false) {
+      continue;
+    }
+    const attackResult = heroTurn(hero.name, heroes, enemies);
+    battleLog.push(attackResult);
+  }
+  return battleLog;
+};
+
+const battleRound = (heroes, enemies, healAmount) => {
+  const battleLog = [];
+  const heroAttacks = heroPartyTurn(heroes, enemies);
+  battleLog.push(...heroAttacks);
+  if (hasSurvivor(enemies) === false) {
+    battleLog.push("Victory!");
+    return battleLog;
+  }
+  const enemyAttacks = enemyPartyTurn(enemies, heroes);
+  battleLog.push(...enemyAttacks);
+  if (hasSurvivor(heroes) === false) {
+    battleLog.push("Defeat");
+    return battleLog;
+  }
+  const healerResult = healerTurn(heroes, healAmount);
+  battleLog.push(healerResult);
+  return battleLog;
+};
+
+console.log(battleRound(party, enemies, 100));
