@@ -186,18 +186,31 @@ const selectRandomTarget = (characters) => {
   return randomHero;
 };
 
-const enemyTurn = (enemy, heroes, enemies) => {
-  const target = selectRandomTarget(heroes);
-  const attacker = findCharacter(enemies, enemy);
+const characterTurn = (name, attackers, defenders) => {
+  const attacker = findCharacter(attackers, name);
   if (!attacker || attacker.isAlive === false) {
-    return "This enemy cannot attack";
+    return "This character cannot attack.";
   }
+  const target = selectRandomTarget(defenders);
   if (!target) {
     return "No remaining targets";
   }
   takeDamage(target, attacker.attack);
-  return `${enemy} attacked ${target.name} for ${attacker.attack} ${target.name}'s health is now ${target.health}`;
+  return `${attacker.name} attacked ${target.name} for ${attacker.attack}, ${target.name} now has ${target.health}`;
 };
+
+// const enemyTurn = (enemy, heroes, enemies) => {
+//   const target = selectRandomTarget(heroes);
+//   const attacker = findCharacter(enemies, enemy);
+//   if (!attacker || attacker.isAlive === false) {
+//     return "This enemy cannot attack";
+//   }
+//   if (!target) {
+//     return "No remaining targets";
+//   }
+//   takeDamage(target, attacker.attack);
+//   return `${enemy} attacked ${target.name} for ${attacker.attack} ${target.name}'s health is now ${target.health}`;
+// };
 
 const enemyPartyTurn = (enemies, heroes) => {
   const battleLog = [];
@@ -208,24 +221,24 @@ const enemyPartyTurn = (enemies, heroes) => {
     if (enemy.isAlive === false) {
       continue;
     }
-    const attackResult = enemyTurn(enemy.name, heroes, enemies);
+    const attackResult = characterTurn(enemy.name, enemies, heroes);
     battleLog.push(attackResult);
   }
   return battleLog;
 };
 
-const heroTurn = (name, heroes, enemies) => {
-  const attacker = findCharacter(heroes, name);
-  if (!attacker || attacker.isAlive === false) {
-    return "This hero cannot attack";
-  }
-  const target = selectRandomTarget(enemies);
-  if (!target) {
-    return "No remaining targets";
-  }
-  takeDamage(target, attacker.attack);
-  return `${name} attacked ${target.name} for ${attacker.attack}, ${target.name} now has ${target.health}`;
-};
+// const heroTurn = (name, heroes, enemies) => {
+//   const attacker = findCharacter(heroes, name);
+//   if (!attacker || attacker.isAlive === false) {
+//     return "This hero cannot attack";
+//   }
+//   const target = selectRandomTarget(enemies);
+//   if (!target) {
+//     return "No remaining targets";
+//   }
+//   takeDamage(target, attacker.attack);
+//   return `${name} attacked ${target.name} for ${attacker.attack}, ${target.name} now has ${target.health}`;
+// };
 
 const heroPartyTurn = (heroes, enemies) => {
   const battleLog = [];
@@ -236,7 +249,7 @@ const heroPartyTurn = (heroes, enemies) => {
     if (hero.isAlive === false) {
       continue;
     }
-    const attackResult = heroTurn(hero.name, heroes, enemies);
+    const attackResult = characterTurn(hero.name, heroes, enemies);
     battleLog.push(attackResult);
   }
   return battleLog;
