@@ -5,12 +5,12 @@
 // ];
 
 const party = [
-  { name: "Eric", health: 500, maxHealth: 500, isAlive: true },
-  { name: "Ren", health: 300, maxHealth: 300, isAlive: true },
-  { name: "Geoff", health: 250, maxHealth: 400, isAlive: true },
-  { name: "Oz", health: 250, maxHealth: 250, isAlive: true },
-  { name: "Bo", health: 600, maxHealth: 600, isAlive: true },
-  { name: "Fuksan", health: 0, maxHealth: 100, isAlive: true },
+  { name: "Eric", health: 500, maxHealth: 500, attack: 200, isAlive: true },
+  { name: "Ren", health: 300, maxHealth: 300, attack: 130, isAlive: true },
+  { name: "Geoff", health: 250, maxHealth: 400, attack: 100, isAlive: true },
+  { name: "Oz", health: 250, maxHealth: 250, attack: 100, isAlive: true },
+  { name: "Bo", health: 450, maxHealth: 450, attack: 100, isAlive: true },
+  { name: "Fuksan", health: 100, maxHealth: 100, attack: 10, isAlive: false },
 ];
 
 const enemies = [
@@ -31,8 +31,6 @@ const enemies = [
     isAlive: true,
   },
 ];
-
-const battleLog = [];
 
 const findCharacter = (heroes, name) => {
   const character = heroes.find((hero) => {
@@ -203,10 +201,34 @@ const enemyTurn = (enemy, heroes) => {
 };
 
 const enemyPartyTurn = (enemies, heroes) => {
-  for (enemy of enemies) {
-    enemyTurn(enemies, heroes);
-    battleLog.push(enemyTurn);
+  const battleLog = [];
+  for (const enemy of enemies) {
+    if (!hasSurvivor(heroes)) {
+      break;
+    }
+    if (enemy.isAlive === false) {
+      continue;
+    }
+    const attackResult = enemyTurn(enemy.name, heroes);
+    battleLog.push(attackResult);
   }
+  return battleLog;
 };
 
-console.log(enemyPartyTurn(enemies, party));
+const heroTurn = (name, heroes, enemies) => {
+  const attacker = findCharacter(heroes, name);
+  if (!attacker || attacker.isAlive === false) {
+    return "This hero cannot attack";
+  }
+  const target = selectRandomTarget(enemies);
+  if (!target) {
+    return "No remaining targets";
+  }
+  takeDamage(target, attacker.attack);
+  return `${name} attacked ${target.name} for ${attacker.attack}, ${target.name} now has ${target.health}`;
+};
+
+console.log(heroTurn("Unknown", party, enemies));
+console.log(heroTurn("Fuksan", party, enemies));
+console.log(heroTurn("Eric", party, []));
+console.log(heroTurn("Eric", party, enemies));
