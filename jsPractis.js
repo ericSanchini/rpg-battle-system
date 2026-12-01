@@ -186,7 +186,7 @@ const selectRandomTarget = (characters) => {
   return randomHero;
 };
 
-const enemyTurn = (enemy, heroes) => {
+const enemyTurn = (enemy, heroes, enemies) => {
   const target = selectRandomTarget(heroes);
   const attacker = findCharacter(enemies, enemy);
   if (!attacker || attacker.isAlive === false) {
@@ -208,7 +208,7 @@ const enemyPartyTurn = (enemies, heroes) => {
     if (enemy.isAlive === false) {
       continue;
     }
-    const attackResult = enemyTurn(enemy.name, heroes);
+    const attackResult = enemyTurn(enemy.name, heroes, enemies);
     battleLog.push(attackResult);
   }
   return battleLog;
@@ -276,7 +276,22 @@ const getBattleStatus = (heroes, enemies) => {
   return "Ongoing";
 };
 
-console.log(getBattleStatus(party, enemies));
-console.log(getBattleStatus(party, []));
-console.log(getBattleStatus([], enemies));
-console.log(getBattleStatus([], []));
+const simulateBattle = (heroes, enemies, healAmount) => {
+  const battleLog = [];
+  let roundNumber = 1;
+  while (getBattleStatus(heroes, enemies) === "Ongoing" && roundNumber <= 100) {
+    battleLog.push(`--- Round ${roundNumber} ---`);
+    const roundLog = battleRound(heroes, enemies, healAmount);
+    battleLog.push(...roundLog);
+    roundNumber++;
+  }
+  const finalStatus = getBattleStatus(heroes, enemies);
+  if (finalStatus === "Ongoing") {
+    battleLog.push("Round Limit Reached");
+  } else {
+    battleLog.push(`Battle Ended: ${finalStatus}`);
+  }
+  return battleLog;
+};
+
+console.log(simulateBattle(party, enemies, 100));
