@@ -1,7 +1,26 @@
+const testCharacter = {
+  name: "Eric",
+  health: 500,
+  maxHealth: 500,
+  attack: 200,
+  mana: 100,
+  maxMana: 100,
+  isAlive: true,
+};
+
 const testParty = [
   { name: "Cloud", health: 500, maxHealth: 500, isAlive: true },
   { name: "Tifa", health: 100, maxHealth: 300, isAlive: true },
   { name: "Barret", health: 0, maxHealth: 400, isAlive: false },
+];
+
+const testEnemies = [
+  {
+    name: "Training Dummy",
+    health: 1000,
+    maxHealth: 1000,
+    isAlive: true,
+  },
 ];
 
 const party = [
@@ -39,6 +58,23 @@ const findCharacter = (heroes, name) => {
   return character;
 };
 
+const selectRandomTarget = (characters) => {
+  const isAnyoneAlive = hasSurvivor(characters);
+  if (!isAnyoneAlive) {
+    return null;
+  }
+  const livingHeroes = characters.filter(
+    (character) => character.isAlive === true,
+  );
+  const randomHeroesIndex = Math.floor(Math.random() * livingHeroes.length);
+  const randomHero = livingHeroes[randomHeroesIndex];
+  return randomHero;
+};
+
+const hasEnoughMana = (character, manaCost) => {
+  return character.mana >= manaCost;
+};
+
 const takeDamage = (character, damage) => {
   character.health = character.health - damage;
 
@@ -63,6 +99,19 @@ const attackCharacter = (heroes, name, damage) => {
 
   takeDamage(target, damage);
   return target;
+};
+
+const isCriticalHit = (criticalChance) => {
+  const roll = Math.random();
+  return roll < criticalChance;
+};
+
+const calculateAttackDamage = (attacker, criticalChance) => {
+  const isCritical = isCriticalHit(criticalChance);
+  if (isCritical) {
+    return attacker.attack * 2;
+  }
+  return attacker.attack;
 };
 
 const heal = (character, amount) => {
@@ -175,20 +224,7 @@ const healerTurn = (heroes, amount) => {
   return "No healing or resurrection needed";
 };
 
-const selectRandomTarget = (characters) => {
-  const isAnyoneAlive = hasSurvivor(characters);
-  if (!isAnyoneAlive) {
-    return null;
-  }
-  const livingHeroes = characters.filter(
-    (character) => character.isAlive === true,
-  );
-  const randomHeroesIndex = Math.floor(Math.random() * livingHeroes.length);
-  const randomHero = livingHeroes[randomHeroesIndex];
-  return randomHero;
-};
-
-const characterTurn = (name, attackers, defenders) => {
+const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
   const attacker = findCharacter(attackers, name);
   if (!attacker || attacker.isAlive === false) {
     return "This character cannot attack.";
@@ -197,8 +233,12 @@ const characterTurn = (name, attackers, defenders) => {
   if (!target) {
     return "No remaining targets";
   }
-  takeDamage(target, attacker.attack);
-  return `${attacker.name} attacked ${target.name} for ${attacker.attack}, ${target.name} now has ${target.health}`;
+  const damage = calculateAttackDamage(attacker, criticalChance);
+  takeDamage(target, damage);
+  if (damage > attacker.attack) {
+    return `CRITICAL HIT! ${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP.`;
+  }
+  return `${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP`;
 };
 
 const partyTurn = (attackers, defenders) => {
@@ -269,22 +309,19 @@ const simulateBattle = (heroes, enemies, healAmount) => {
   return battleLog;
 };
 
-const battleLog = simulateBattle(party, enemies, 100);
+// console.log(characterTurn("Eric", party, testEnemies, 0));
+// console.log(characterTurn("Eric", party, testEnemies, 1));
+// console.log(characterTurn("Eric", party, testEnemies, 1));
+// const battleLog = simulateBattle(party, enemies, 100);
 
-const isCriticalHit = (criticalChance) => {
-  const roll = Math.random();
-  return roll < criticalChance;
-};
+// const criticalHits = battleLog.filter((entry) => {
+//   return entry.includes("CRITICAL HIT!");
+// });
 
-const calculateAttackDamage = (attacker, criticalChance) => {
-  const isCritical = isCriticalHit(criticalChance);
-  if (isCritical) {
-    return attacker.attack * 2;
-  }
-  return attacker.attack;
-};
+// console.log(criticalHits);
+// console.log(criticalHits.length);
 
-console.log(calculateAttackDamage(party[0], 0));
-console.log(calculateAttackDamage(party[0], 1));
-console.log(calculateAttackDamage(party[0], 0.2));
-console.log(calculateAttackDamage(enemies[0], 1));
+console.log(hasEnoughMana(testCharacter, 25));
+console.log(hasEnoughMana(testCharacter, 100));
+console.log(hasEnoughMana(testCharacter, 150));
+console.log(hasEnoughMana(testCharacter, 0));
