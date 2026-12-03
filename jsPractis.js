@@ -24,17 +24,81 @@ const testEnemies = [
 ];
 
 const party = [
-  { name: "Eric", health: 500, maxHealth: 500, attack: 200, isAlive: true },
-  { name: "Ren", health: 300, maxHealth: 300, attack: 130, isAlive: true },
-  { name: "Geoff", health: 400, maxHealth: 400, attack: 100, isAlive: true },
-  { name: "Oz", health: 250, maxHealth: 250, attack: 100, isAlive: true },
-  { name: "Bo", health: 450, maxHealth: 450, attack: 100, isAlive: true },
-  { name: "Fuksan", health: 0, maxHealth: 100, attack: 10, isAlive: false },
+  {
+    name: "Eric",
+    health: 500,
+    maxHealth: 500,
+    mana: 100,
+    maxMana: 100,
+    attack: 200,
+    isAlive: true,
+  },
+  {
+    name: "Ren",
+    health: 300,
+    maxHealth: 300,
+    mana: 75,
+    maxMana: 75,
+    attack: 130,
+    isAlive: true,
+  },
+  {
+    name: "Geoff",
+    health: 400,
+    maxHealth: 400,
+    mana: 50,
+    maxMan: 50,
+    attack: 100,
+    isAlive: true,
+  },
+  {
+    name: "Oz",
+    health: 250,
+    maxHealth: 250,
+    mana: 50,
+    maxMana: 50,
+    attack: 100,
+    isAlive: true,
+  },
+  {
+    name: "Bo",
+    health: 450,
+    maxHealth: 450,
+    mana: 25,
+    maxMana: 25,
+    attack: 100,
+    isAlive: true,
+  },
+  {
+    name: "Fuksan",
+    health: 0,
+    mana: 0,
+    maxMana: 25,
+    maxHealth: 100,
+    attack: 10,
+    isAlive: false,
+  },
 ];
 
 const enemies = [
-  { name: "Goblin", health: 200, maxHealth: 200, attack: 40, isAlive: true },
-  { name: "Orc", health: 400, maxHealth: 400, attack: 80, isAlive: true },
+  {
+    name: "Goblin",
+    health: 200,
+    mana: 0,
+    maxMana: 0,
+    maxHealth: 200,
+    attack: 40,
+    isAlive: true,
+  },
+  {
+    name: "Orc",
+    health: 400,
+    mana: 25,
+    maxMana: 25,
+    maxHealth: 400,
+    attack: 80,
+    isAlive: true,
+  },
   {
     name: "Dark Knight",
     health: 600,
@@ -362,12 +426,6 @@ const dummy = testEnemies[0];
 
 const testAttackers = [testCharacter];
 
-console.log(characterTurn("Eric", testAttackers, testEnemies, 0));
-console.log(testCharacter.mana);
-console.log(dummy.health);
+const battleLog = simulateBattle(party, enemies, 100);
 
-testCharacter.mana = 15;
-
-console.log(characterTurn("Eric", testAttackers, testEnemies, 0));
-console.log(testCharacter.mana);
-console.log(dummy.health);
+console.log(battleLog);
