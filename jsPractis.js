@@ -75,6 +75,23 @@ const hasEnoughMana = (character, manaCost) => {
   return character.mana >= manaCost;
 };
 
+const consumeMana = (character, manaCost) => {
+  if (hasEnoughMana(character, manaCost) === false) {
+    return false;
+  }
+  character.mana -= manaCost;
+  return true;
+};
+// -= subtracts value and assigns the result to the orignal property
+
+const restoreMana = (character, amount) => {
+  character.mana += amount;
+  if (character.mana > character.maxMana) {
+    character.mana = character.maxMana;
+  }
+  return character;
+};
+
 const takeDamage = (character, damage) => {
   character.health = character.health - damage;
 
@@ -112,6 +129,30 @@ const calculateAttackDamage = (attacker, criticalChance) => {
     return attacker.attack * 2;
   }
   return attacker.attack;
+};
+
+const manaStrike = (attacker, target) => {
+  const manaCost = 25;
+  if (!attacker.isAlive) {
+    return `${attacker.name} cannot attack.`;
+  }
+  if (!target.isAlive) {
+    return `${target.name} is already defeated.`;
+  }
+  if (consumeMana(attacker, manaCost) === false) {
+    return "You don't have enough mana.";
+  }
+  const damage = attacker.attack * 1.5;
+  takeDamage(target, damage);
+  return `${attacker.name} used Mana Strike! ${target.name} took ${damage} damage!`;
+};
+
+const selectAbility = (character) => {
+  const manaCost = 25;
+  if (hasEnoughMana(character, manaCost) === true) {
+    return "Mana Strike";
+  }
+  return "Normal Attack";
 };
 
 const heal = (character, amount) => {
@@ -233,6 +274,10 @@ const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
   if (!target) {
     return "No remaining targets";
   }
+  const selectedAbility = selectAbility(attacker);
+  if (selectedAbility === "Mana Strike") {
+    return manaStrike(attacker, target);
+  }
   const damage = calculateAttackDamage(attacker, criticalChance);
   takeDamage(target, damage);
   if (damage > attacker.attack) {
@@ -309,19 +354,20 @@ const simulateBattle = (heroes, enemies, healAmount) => {
   return battleLog;
 };
 
-// console.log(characterTurn("Eric", party, testEnemies, 0));
-// console.log(characterTurn("Eric", party, testEnemies, 1));
-// console.log(characterTurn("Eric", party, testEnemies, 1));
-// const battleLog = simulateBattle(party, enemies, 100);
+const dummy = testEnemies[0];
 
-// const criticalHits = battleLog.filter((entry) => {
-//   return entry.includes("CRITICAL HIT!");
-// });
+// console.log(manaStrike(testCharacter, dummy));
+// console.log(testCharacter.mana);
+// console.log(dummy.health);
 
-// console.log(criticalHits);
-// console.log(criticalHits.length);
+const testAttackers = [testCharacter];
 
-console.log(hasEnoughMana(testCharacter, 25));
-console.log(hasEnoughMana(testCharacter, 100));
-console.log(hasEnoughMana(testCharacter, 150));
-console.log(hasEnoughMana(testCharacter, 0));
+console.log(characterTurn("Eric", testAttackers, testEnemies, 0));
+console.log(testCharacter.mana);
+console.log(dummy.health);
+
+testCharacter.mana = 15;
+
+console.log(characterTurn("Eric", testAttackers, testEnemies, 0));
+console.log(testCharacter.mana);
+console.log(dummy.health);
