@@ -8,6 +8,14 @@ const testCharacter = {
   isAlive: true,
 };
 
+const testPoisonCharacter = {
+  name: "Cloud",
+  health: 500,
+  maxHealth: 500,
+  isAlive: true,
+  statusEffects: [],
+};
+
 const testManaParty = [
   { name: "Cloud", mana: 20, maxMana: 100, isAlive: true },
   { name: "Tifa", mana: 95, maxMana: 100, isAlive: true },
@@ -176,6 +184,17 @@ const regeneratePartyMana = (characters, amount) => {
   }
   return characters;
 };
+
+const applyPoison = (character, damage, duration) => {
+  if (!character.isAlive) {
+    return "Cannot poison a defeated character";
+  }
+  const poisonEffect = { name: "Poison", damage: damage, duration: duration };
+
+  character.statusEffects.push(poisonEffect);
+  return `${character.name} is ${poisonEffect.name}ed.`;
+};
+console.log(testPoisonCharacter);
 
 const takeDamage = (character, damage) => {
   character.health = character.health - damage;
@@ -451,12 +470,15 @@ const dummy = testEnemies[0];
 
 // const testAttackers = [testCharacter];
 
-const battleLog = simulateBattle(party, enemies, 100);
-const remainingMana = party.map(
-  (character) => `${character.name}: ${character.mana}/${character.maxMana} MP`,
-);
+// const battleLog = simulateBattle(party, enemies, 100);
+// const remainingMana = party.map(
+//   (character) => `${character.name}: ${character.mana}/${character.maxMana} MP`,
+// );
 
-console.log(battleLog);
-console.log(remainingMana);
+// console.log(battleLog);
+// console.log(remainingMana);
 
 // console.log(regeneratePartyMana(testManaParty, 10));
+
+console.log(applyPoison(testPoisonCharacter, 30, 3));
+console.log(testPoisonCharacter);
