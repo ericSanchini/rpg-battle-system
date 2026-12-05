@@ -8,6 +8,13 @@ const testCharacter = {
   isAlive: true,
 };
 
+const testManaParty = [
+  { name: "Cloud", mana: 20, maxMana: 100, isAlive: true },
+  { name: "Tifa", mana: 95, maxMana: 100, isAlive: true },
+  { name: "Barret", mana: 0, maxMana: 50, isAlive: false },
+  { name: "Red XIII", mana: 0, maxMana: 0, isAlive: true },
+];
+
 const testParty = [
   { name: "Cloud", health: 500, maxHealth: 500, isAlive: true },
   { name: "Tifa", health: 100, maxHealth: 300, isAlive: true },
@@ -47,7 +54,7 @@ const party = [
     health: 400,
     maxHealth: 400,
     mana: 50,
-    maxMan: 50,
+    maxMana: 50,
     attack: 100,
     isAlive: true,
   },
@@ -103,6 +110,8 @@ const enemies = [
     name: "Dark Knight",
     health: 600,
     maxHealth: 600,
+    mana: 75,
+    maxMana: 75,
     attack: 120,
     isAlive: true,
   },
@@ -110,6 +119,8 @@ const enemies = [
     name: "Dark Mage",
     health: 300,
     maxHealth: 300,
+    mana: 100,
+    maxMana: 100,
     attack: 100,
     isAlive: true,
   },
@@ -154,6 +165,16 @@ const restoreMana = (character, amount) => {
     character.mana = character.maxMana;
   }
   return character;
+};
+
+const regeneratePartyMana = (characters, amount) => {
+  for (const character of characters) {
+    if (!character.isAlive) {
+      continue;
+    }
+    restoreMana(character, amount);
+  }
+  return characters;
 };
 
 const takeDamage = (character, damage) => {
@@ -366,6 +387,7 @@ const partyTurn = (attackers, defenders) => {
 };
 
 const battleRound = (heroes, enemies, healAmount) => {
+  const manaRegenAmount = 10;
   const battleLog = [];
   const heroAttacks = partyTurn(heroes, enemies);
   battleLog.push(...heroAttacks);
@@ -381,6 +403,9 @@ const battleRound = (heroes, enemies, healAmount) => {
   }
   const healerResult = healerTurn(heroes, healAmount);
   battleLog.push(healerResult);
+  regeneratePartyMana(heroes, manaRegenAmount);
+  regeneratePartyMana(enemies, manaRegenAmount);
+  battleLog.push("Living character regenerated mana.");
   return battleLog;
 };
 
@@ -424,8 +449,14 @@ const dummy = testEnemies[0];
 // console.log(testCharacter.mana);
 // console.log(dummy.health);
 
-const testAttackers = [testCharacter];
+// const testAttackers = [testCharacter];
 
 const battleLog = simulateBattle(party, enemies, 100);
+const remainingMana = party.map(
+  (character) => `${character.name}: ${character.mana}/${character.maxMana} MP`,
+);
 
 console.log(battleLog);
+console.log(remainingMana);
+
+// console.log(regeneratePartyMana(testManaParty, 10));
