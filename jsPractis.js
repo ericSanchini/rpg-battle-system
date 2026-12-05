@@ -194,7 +194,6 @@ const applyPoison = (character, damage, duration) => {
   character.statusEffects.push(poisonEffect);
   return `${character.name} is ${poisonEffect.name}ed.`;
 };
-console.log(testPoisonCharacter);
 
 const takeDamage = (character, damage) => {
   character.health = character.health - damage;
@@ -205,6 +204,24 @@ const takeDamage = (character, damage) => {
   }
 
   return character;
+};
+
+const processPoison = (character) => {
+  const poisonLog = [];
+  if (!character.isAlive) {
+    return poisonLog;
+  }
+  for (const effect of character.statusEffects) {
+    if (effect.name === "Poison" && effect.duration > 0) {
+      takeDamage(character, effect.damage);
+      effect.duration--;
+      poisonLog.push(`${character.name} took ${effect.damage} poison damage`);
+      if (!character.isAlive) {
+        break;
+      }
+    }
+  }
+  return poisonLog;
 };
 
 const attackCharacter = (heroes, name, damage) => {
@@ -480,5 +497,18 @@ const dummy = testEnemies[0];
 
 // console.log(regeneratePartyMana(testManaParty, 10));
 
+// console.log(applyPoison(testPoisonCharacter, 30, 3));
+// console.log(testPoisonCharacter);
 console.log(applyPoison(testPoisonCharacter, 30, 3));
+
+console.log(processPoison(testPoisonCharacter));
+console.log(testPoisonCharacter);
+
+console.log(processPoison(testPoisonCharacter));
+console.log(testPoisonCharacter);
+
+console.log(processPoison(testPoisonCharacter));
+console.log(testPoisonCharacter);
+
+console.log(processPoison(testPoisonCharacter));
 console.log(testPoisonCharacter);
