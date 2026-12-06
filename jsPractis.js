@@ -16,6 +16,30 @@ const testPoisonCharacter = {
   statusEffects: [],
 };
 
+const testPoisonParty = [
+  {
+    name: "Cloud",
+    health: 500,
+    maxHealth: 500,
+    isAlive: true,
+    statusEffects: [],
+  },
+  {
+    name: "Tifa",
+    health: 300,
+    maxHealth: 300,
+    isAlive: true,
+    statusEffects: [],
+  },
+  {
+    name: "Barret",
+    health: 400,
+    maxHealth: 400,
+    isAlive: true,
+    statusEffects: [],
+  },
+];
+
 const testManaParty = [
   { name: "Cloud", mana: 20, maxMana: 100, isAlive: true },
   { name: "Tifa", mana: 95, maxMana: 100, isAlive: true },
@@ -47,6 +71,7 @@ const party = [
     maxMana: 100,
     attack: 200,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Ren",
@@ -56,6 +81,7 @@ const party = [
     maxMana: 75,
     attack: 130,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Geoff",
@@ -65,6 +91,7 @@ const party = [
     maxMana: 50,
     attack: 100,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Oz",
@@ -74,6 +101,7 @@ const party = [
     maxMana: 50,
     attack: 100,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Bo",
@@ -83,6 +111,7 @@ const party = [
     maxMana: 25,
     attack: 100,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Fuksan",
@@ -92,6 +121,7 @@ const party = [
     maxHealth: 100,
     attack: 10,
     isAlive: false,
+    statusEffects: [],
   },
 ];
 
@@ -104,6 +134,7 @@ const enemies = [
     maxHealth: 200,
     attack: 40,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Orc",
@@ -113,6 +144,7 @@ const enemies = [
     maxHealth: 400,
     attack: 80,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Dark Knight",
@@ -122,6 +154,7 @@ const enemies = [
     maxMana: 75,
     attack: 120,
     isAlive: true,
+    statusEffects: [],
   },
   {
     name: "Dark Mage",
@@ -131,6 +164,7 @@ const enemies = [
     maxMana: 100,
     attack: 100,
     isAlive: true,
+    statusEffects: [],
   },
 ];
 
@@ -224,6 +258,24 @@ const processPoison = (character) => {
   return poisonLog;
 };
 
+const removeExpiredEffects = (character) => {
+  const statusFilter = character.statusEffects.filter(
+    (effect) => effect.duration > 0,
+  );
+  character.statusEffects = statusFilter;
+  return character.statusEffects;
+};
+
+const processPartyPoison = (characters) => {
+  const partyPoisonLog = [];
+  for (const character of characters) {
+    const poisonResult = processPoison(character);
+    partyPoisonLog.push(...poisonResult);
+    removeExpiredEffects(character);
+  }
+  return partyPoisonLog;
+};
+
 const attackCharacter = (heroes, name, damage) => {
   const target = findCharacter(heroes, name);
 
@@ -266,6 +318,29 @@ const manaStrike = (attacker, target) => {
   const damage = attacker.attack * 1.5;
   takeDamage(target, damage);
   return `${attacker.name} used Mana Strike! ${target.name} took ${damage} damage!`;
+};
+
+const poisonStrike = (attacker, target) => {
+  const manaCost = 20;
+  const poisonDamage = 30;
+  const poisonDuration = 3;
+
+  if (!attacker.isAlive) {
+    return `${attacker.name} is defeated and unable to cast Poison Strike`;
+  }
+  if (!target.isAlive) {
+    return `${target.name} is defeated and unable to cast Poison Strike`;
+  }
+
+  if (consumeMana(attacker, manaCost) === false) {
+    return "You don't have enough mana.";
+  }
+  const damage = attacker.attack;
+  takeDamage(target, damage);
+  if (target.isAlive) {
+    applyPoison(target, poisonDamage, poisonDuration);
+  }
+  return `${attacker.name} used Poison Strike ${target.name} took ${damage} damage!`;
 };
 
 const selectAbility = (character) => {
@@ -423,10 +498,22 @@ const partyTurn = (attackers, defenders) => {
 };
 
 const battleRound = (heroes, enemies, healAmount) => {
+  const heroPoisonLog = processPartyPoison(heroes);
+  const enemyPoisonLog = processPartyPoison(enemies);
   const manaRegenAmount = 10;
   const battleLog = [];
+  const battleStatus = getBattleStatus(heroes, enemies);
+
+  battleLog.push(...heroPoisonLog, ...enemyPoisonLog);
+
+  if (battleStatus !== "Ongoing") {
+    battleLog.push(battleStatus);
+    return battleLog;
+  }
+
   const heroAttacks = partyTurn(heroes, enemies);
   battleLog.push(...heroAttacks);
+
   if (hasSurvivor(enemies) === false) {
     battleLog.push("Victory!");
     return battleLog;
@@ -479,7 +566,7 @@ const simulateBattle = (heroes, enemies, healAmount) => {
   return battleLog;
 };
 
-const dummy = testEnemies[0];
+// const dummy = testEnemies[0];
 
 // console.log(manaStrike(testCharacter, dummy));
 // console.log(testCharacter.mana);
@@ -499,16 +586,38 @@ const dummy = testEnemies[0];
 
 // console.log(applyPoison(testPoisonCharacter, 30, 3));
 // console.log(testPoisonCharacter);
-console.log(applyPoison(testPoisonCharacter, 30, 3));
+// console.log(applyPoison(testPoisonCharacter, 30, 3));
 
-console.log(processPoison(testPoisonCharacter));
-console.log(testPoisonCharacter);
+// console.log(processPoison(testPoisonCharacter));
+// console.log(testPoisonCharacter);
 
-console.log(processPoison(testPoisonCharacter));
-console.log(testPoisonCharacter);
+// console.log(processPoison(testPoisonCharacter));
+// console.log(testPoisonCharacter);
 
-console.log(processPoison(testPoisonCharacter));
-console.log(testPoisonCharacter);
+// console.log(processPoison(testPoisonCharacter));
+// console.log(testPoisonCharacter);
 
-console.log(processPoison(testPoisonCharacter));
-console.log(testPoisonCharacter);
+// console.log(processPoison(testPoisonCharacter));
+// console.log(testPoisonCharacter);
+
+// console.log(removeExpiredEffects(testPoisonCharacter));
+// console.log(testPoisonCharacter);
+
+// applyPoison(testPoisonParty[0], 30, 1);
+// applyPoison(testPoisonParty[1], 20, 2);
+
+// console.log(processPartyPoison(testPoisonParty));
+// console.log(testPoisonParty);
+// console.log(processPartyPoison(party));
+// console.log(processPartyPoison(enemies));
+
+// applyPoison(party[0], 30, 3);
+// applyPoison(enemies[3], 50, 2);
+
+// const battleLog = simulateBattle(party, enemies, 100);
+// console.log(battleLog);
+
+console.log(poisonStrike(party[0], enemies[2]));
+console.log(party[0].mana);
+console.log(enemies[2].health);
+console.log(enemies[2].statusEffects);
