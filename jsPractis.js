@@ -67,6 +67,8 @@ const party = [
     name: "Eric",
     health: 500,
     maxHealth: 500,
+    job: "Gunbreaker",
+    abilities: ["Mana Strike", "Stun Strike"],
     mana: 100,
     maxMana: 100,
     attack: 200,
@@ -77,6 +79,8 @@ const party = [
     name: "Ren",
     health: 300,
     maxHealth: 300,
+    job: "Rogue",
+    abilities: ["Poison Strike"],
     mana: 75,
     maxMana: 75,
     attack: 130,
@@ -87,6 +91,8 @@ const party = [
     name: "Geoff",
     health: 400,
     maxHealth: 400,
+    job: "Warrior",
+    abilities: ["Stun Strike"],
     mana: 50,
     maxMana: 50,
     attack: 100,
@@ -97,8 +103,10 @@ const party = [
     name: "Oz",
     health: 250,
     maxHealth: 250,
+    job: "Spellblade",
     mana: 50,
     maxMana: 50,
+    abilities: ["Stun Strike"],
     attack: 100,
     isAlive: true,
     statusEffects: [],
@@ -107,8 +115,10 @@ const party = [
     name: "Bo",
     health: 450,
     maxHealth: 450,
+    job: "Guardian",
     mana: 25,
     maxMana: 25,
+    abilities: ["Stun Strike"],
     attack: 100,
     isAlive: true,
     statusEffects: [],
@@ -119,6 +129,8 @@ const party = [
     mana: 0,
     maxMana: 25,
     maxHealth: 100,
+    abilities: [],
+    job: "Apprentice",
     attack: 10,
     isAlive: false,
     statusEffects: [],
@@ -129,9 +141,11 @@ const enemies = [
   {
     name: "Goblin",
     health: 200,
+    maxHealth: 200,
+    job: "Scout",
     mana: 0,
     maxMana: 0,
-    maxHealth: 200,
+    abilities: [],
     attack: 40,
     isAlive: true,
     statusEffects: [],
@@ -139,9 +153,11 @@ const enemies = [
   {
     name: "Orc",
     health: 400,
+    maxHealth: 400,
+    job: "Berserker",
     mana: 25,
     maxMana: 25,
-    maxHealth: 400,
+    abilities: [],
     attack: 80,
     isAlive: true,
     statusEffects: [],
@@ -150,8 +166,10 @@ const enemies = [
     name: "Dark Knight",
     health: 600,
     maxHealth: 600,
+    job: "Dark Knight",
     mana: 75,
     maxMana: 75,
+    abilities: ["Mana Strike", "Stun Strike"],
     attack: 120,
     isAlive: true,
     statusEffects: [],
@@ -160,8 +178,10 @@ const enemies = [
     name: "Dark Mage",
     health: 300,
     maxHealth: 300,
+    job: "Sorcerer",
     mana: 100,
     maxMana: 100,
+    abilities: ["Poison Strike", "Mana Strike"],
     attack: 100,
     isAlive: true,
     statusEffects: [],
@@ -219,14 +239,85 @@ const regeneratePartyMana = (characters, amount) => {
   return characters;
 };
 
+const hasStatusEffect = (character, effectName) => {
+  return character.statusEffects.some(
+    (effect) => effect.name === effectName && effect.duration > 0,
+  );
+};
+
 const applyPoison = (character, damage, duration) => {
   if (!character.isAlive) {
     return "Cannot poison a defeated character";
   }
-  const poisonEffect = { name: "Poison", damage: damage, duration: duration };
 
+  const isPoisoned = hasStatusEffect(character, "Poison");
+  if (isPoisoned) {
+    return `${character.name} is already poisoned.`;
+  }
+  const poisonEffect = { name: "Poison", damage: damage, duration: duration };
   character.statusEffects.push(poisonEffect);
   return `${character.name} is ${poisonEffect.name}ed.`;
+};
+
+const applyRegeneration = (character, amount, duration) => {
+  if (!character.isAlive) {
+    return "Cannot regenerate a defeated character.";
+  }
+  const isRegenerating = hasStatusEffect(character, "Regeneration");
+  if (isRegenerating) {
+    return `${character.name} is already regenerating.`;
+  }
+  const regenerationEffect = {
+    name: "Regeneration",
+    amount: amount,
+    duration: duration,
+  };
+  character.statusEffects.push(regenerationEffect);
+  return `${character.name} has gained regeneration`;
+};
+
+const applyStun = (character, duration) => {
+  if (!character.isAlive) {
+    return "Defeated characters cannot be stunned.";
+  }
+  const isStunned = hasStatusEffect(character, "Stun");
+  if (isStunned === true) {
+    return `${character.name} is already stunned.`;
+  }
+  const stunEffect = { name: "Stun", duration: duration };
+  character.statusEffects.push(stunEffect);
+  return `${character.name} has been stunned.`;
+};
+
+const processStun = (character) => {
+  if (!character.isAlive) {
+    return false;
+  }
+  const stunEffect = character.statusEffects.find((effect) => {
+    return effect.name === "Stun" && effect.duration > 0;
+  });
+
+  if (stunEffect === undefined) {
+    return false;
+  }
+  stunEffect.duration--;
+  removeExpiredEffects(character);
+  return true;
+};
+
+const processRegeneration = (character) => {
+  const regenerationLog = [];
+  if (!character.isAlive) {
+    return regenerationLog;
+  }
+  for (const effect of character.statusEffects) {
+    if (effect.name === "Regeneration" && effect.duration > 0) {
+      heal(character, effect.amount);
+      effect.duration--;
+      regenerationLog.push(`${character.name} / ${character.health}`);
+    }
+  }
+  return regenerationLog;
 };
 
 const takeDamage = (character, damage) => {
@@ -266,14 +357,15 @@ const removeExpiredEffects = (character) => {
   return character.statusEffects;
 };
 
-const processPartyPoison = (characters) => {
-  const partyPoisonLog = [];
+const processPartyStatusEffects = (characters) => {
+  const statusEffectLog = [];
   for (const character of characters) {
     const poisonResult = processPoison(character);
-    partyPoisonLog.push(...poisonResult);
+    const regenerationResult = processRegeneration(character);
+    statusEffectLog.push(...poisonResult, ...regenerationResult);
     removeExpiredEffects(character);
   }
-  return partyPoisonLog;
+  return statusEffectLog;
 };
 
 const attackCharacter = (heroes, name, damage) => {
@@ -466,6 +558,10 @@ const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
   if (!attacker || attacker.isAlive === false) {
     return "This character cannot attack.";
   }
+  const shouldSkipTurn = processStun(attacker);
+  if (shouldSkipTurn) {
+    return `${attacker.name} is stunned. Turn skipped.`;
+  }
   const target = selectRandomTarget(defenders);
   if (!target) {
     return "No remaining targets";
@@ -498,13 +594,13 @@ const partyTurn = (attackers, defenders) => {
 };
 
 const battleRound = (heroes, enemies, healAmount) => {
-  const heroPoisonLog = processPartyPoison(heroes);
-  const enemyPoisonLog = processPartyPoison(enemies);
+  const heroStatusLog = processPartyStatusEffects(heroes);
+  const enemyStatusEffectLog = processPartyStatusEffects(enemies);
   const manaRegenAmount = 10;
   const battleLog = [];
   const battleStatus = getBattleStatus(heroes, enemies);
 
-  battleLog.push(...heroPoisonLog, ...enemyPoisonLog);
+  battleLog.push(...heroStatusLog, ...enemyStatusEffectLog);
 
   if (battleStatus !== "Ongoing") {
     battleLog.push(battleStatus);
@@ -566,58 +662,27 @@ const simulateBattle = (heroes, enemies, healAmount) => {
   return battleLog;
 };
 
-// const dummy = testEnemies[0];
+const stunStrike = (attacker, target) => {
+  const manaCost = 30;
+  const stunDamage = attacker.attack * 0.75;
+  const stunDuration = 1;
+  if (!attacker.isAlive) {
+    return "Cannot stun defeated characters";
+  }
+  if (!target.isAlive) {
+    return "Cannot Stun defeated enemies";
+  }
+  const useMana = consumeMana(attacker, manaCost);
+  if (!useMana) {
+    return `${attacker.name} doesn't have enough mana.`;
+  }
 
-// console.log(manaStrike(testCharacter, dummy));
-// console.log(testCharacter.mana);
-// console.log(dummy.health);
+  takeDamage(target, stunDamage);
+  applyStun(target, stunDuration);
+  return `${attacker.name} used Stun Strike on ${target.name} for ${stunDamage}.`;
+};
 
-// const testAttackers = [testCharacter];
-
-// const battleLog = simulateBattle(party, enemies, 100);
-// const remainingMana = party.map(
-//   (character) => `${character.name}: ${character.mana}/${character.maxMana} MP`,
-// );
-
-// console.log(battleLog);
-// console.log(remainingMana);
-
-// console.log(regeneratePartyMana(testManaParty, 10));
-
-// console.log(applyPoison(testPoisonCharacter, 30, 3));
-// console.log(testPoisonCharacter);
-// console.log(applyPoison(testPoisonCharacter, 30, 3));
-
-// console.log(processPoison(testPoisonCharacter));
-// console.log(testPoisonCharacter);
-
-// console.log(processPoison(testPoisonCharacter));
-// console.log(testPoisonCharacter);
-
-// console.log(processPoison(testPoisonCharacter));
-// console.log(testPoisonCharacter);
-
-// console.log(processPoison(testPoisonCharacter));
-// console.log(testPoisonCharacter);
-
-// console.log(removeExpiredEffects(testPoisonCharacter));
-// console.log(testPoisonCharacter);
-
-// applyPoison(testPoisonParty[0], 30, 1);
-// applyPoison(testPoisonParty[1], 20, 2);
-
-// console.log(processPartyPoison(testPoisonParty));
-// console.log(testPoisonParty);
-// console.log(processPartyPoison(party));
-// console.log(processPartyPoison(enemies));
-
-// applyPoison(party[0], 30, 3);
-// applyPoison(enemies[3], 50, 2);
-
-// const battleLog = simulateBattle(party, enemies, 100);
-// console.log(battleLog);
-
-console.log(poisonStrike(party[0], enemies[2]));
-console.log(party[0].mana);
-console.log(enemies[2].health);
-console.log(enemies[2].statusEffects);
+console.log(party[0].job);
+console.log(party[0].abilities);
+console.log(party[1].abilities);
+console.log(enemies[0].abilities);
