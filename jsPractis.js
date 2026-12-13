@@ -1,67 +1,3 @@
-const testCharacter = {
-  name: "Eric",
-  health: 500,
-  maxHealth: 500,
-  attack: 200,
-  mana: 100,
-  maxMana: 100,
-  isAlive: true,
-};
-
-const testPoisonCharacter = {
-  name: "Cloud",
-  health: 500,
-  maxHealth: 500,
-  isAlive: true,
-  statusEffects: [],
-};
-
-const testPoisonParty = [
-  {
-    name: "Cloud",
-    health: 500,
-    maxHealth: 500,
-    isAlive: true,
-    statusEffects: [],
-  },
-  {
-    name: "Tifa",
-    health: 300,
-    maxHealth: 300,
-    isAlive: true,
-    statusEffects: [],
-  },
-  {
-    name: "Barret",
-    health: 400,
-    maxHealth: 400,
-    isAlive: true,
-    statusEffects: [],
-  },
-];
-
-const testManaParty = [
-  { name: "Cloud", mana: 20, maxMana: 100, isAlive: true },
-  { name: "Tifa", mana: 95, maxMana: 100, isAlive: true },
-  { name: "Barret", mana: 0, maxMana: 50, isAlive: false },
-  { name: "Red XIII", mana: 0, maxMana: 0, isAlive: true },
-];
-
-const testParty = [
-  { name: "Cloud", health: 500, maxHealth: 500, isAlive: true },
-  { name: "Tifa", health: 100, maxHealth: 300, isAlive: true },
-  { name: "Barret", health: 0, maxHealth: 400, isAlive: false },
-];
-
-const testEnemies = [
-  {
-    name: "Training Dummy",
-    health: 1000,
-    maxHealth: 1000,
-    isAlive: true,
-  },
-];
-
 const party = [
   {
     name: "Eric",
@@ -106,7 +42,7 @@ const party = [
     job: "Spellblade",
     mana: 50,
     maxMana: 50,
-    abilities: ["Stun Strike"],
+    abilities: ["Mana Strike", "Poison Strike"],
     attack: 100,
     isAlive: true,
     statusEffects: [],
@@ -157,7 +93,7 @@ const enemies = [
     job: "Berserker",
     mana: 25,
     maxMana: 25,
-    abilities: [],
+    abilities: ["Stun Strike"],
     attack: 80,
     isAlive: true,
     statusEffects: [],
@@ -187,6 +123,28 @@ const enemies = [
     statusEffects: [],
   },
 ];
+
+const abilityDefinitions = {
+  "Mana Strike": {
+    manaCost: 25,
+    damageMultiplier: 1.5,
+  },
+
+  "Poison Strike": {
+    manaCost: 20,
+    damageMultiplier: 1,
+    statusEffect: "Poison",
+    duration: 3,
+    poisonDamage: 30,
+  },
+
+  "Stun Strike": {
+    manaCost: 30,
+    damageMultiplier: 0.75,
+    statusEffect: "Stun",
+    duration: 1,
+  },
+};
 
 const findCharacter = (heroes, name) => {
   const character = heroes.find((hero) => {
@@ -397,7 +355,9 @@ const calculateAttackDamage = (attacker, criticalChance) => {
 };
 
 const manaStrike = (attacker, target) => {
-  const manaCost = 25;
+  const ability = abilityDefinitions["Mana Strike"];
+  const manaCost = ability.manaCost;
+  const damageMultiplier = ability.damageMultiplier;
   if (!attacker.isAlive) {
     return `${attacker.name} cannot attack.`;
   }
@@ -407,15 +367,17 @@ const manaStrike = (attacker, target) => {
   if (consumeMana(attacker, manaCost) === false) {
     return "You don't have enough mana.";
   }
-  const damage = attacker.attack * 1.5;
+  const damage = attacker.attack * damageMultiplier;
   takeDamage(target, damage);
   return `${attacker.name} used Mana Strike! ${target.name} took ${damage} damage!`;
 };
 
 const poisonStrike = (attacker, target) => {
-  const manaCost = 20;
-  const poisonDamage = 30;
-  const poisonDuration = 3;
+  const ability = abilityDefinitions["Poison Strike"];
+  const manaCost = ability.manaCost;
+  const damageMultiplier = ability.damageMultiplier;
+  const poisonDamage = ability.poisonDamage;
+  const poisonDuration = ability.duration;
 
   if (!attacker.isAlive) {
     return `${attacker.name} is defeated and unable to cast Poison Strike`;
@@ -427,7 +389,7 @@ const poisonStrike = (attacker, target) => {
   if (consumeMana(attacker, manaCost) === false) {
     return "You don't have enough mana.";
   }
-  const damage = attacker.attack;
+  const damage = attacker.attack * damageMultiplier;
   takeDamage(target, damage);
   if (target.isAlive) {
     applyPoison(target, poisonDamage, poisonDuration);
@@ -435,9 +397,22 @@ const poisonStrike = (attacker, target) => {
   return `${attacker.name} used Poison Strike ${target.name} took ${damage} damage!`;
 };
 
-const selectAbility = (character) => {
-  const manaCost = 25;
-  if (hasEnoughMana(character, manaCost) === true) {
+const selectAbility = (character, target) => {
+  if (
+    canUseAbility(character, "Stun Strike") &&
+    !hasStatusEffect(target, "Stun")
+  ) {
+    return "Stun Strike";
+  }
+
+  if (
+    canUseAbility(character, "Poison Strike") &&
+    !hasStatusEffect(target, "Poison")
+  ) {
+    return "Poison Strike";
+  }
+
+  if (canUseAbility(character, "Mana Strike")) {
     return "Mana Strike";
   }
   return "Normal Attack";
@@ -555,6 +530,7 @@ const healerTurn = (heroes, amount) => {
 
 const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
   const attacker = findCharacter(attackers, name);
+  // const defender = findCharacter(defenders, name)
   if (!attacker || attacker.isAlive === false) {
     return "This character cannot attack.";
   }
@@ -566,9 +542,15 @@ const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
   if (!target) {
     return "No remaining targets";
   }
-  const selectedAbility = selectAbility(attacker);
+  const selectedAbility = selectAbility(attacker, target);
   if (selectedAbility === "Mana Strike") {
     return manaStrike(attacker, target);
+  }
+  if (selectedAbility === "Stun Strike") {
+    return stunStrike(attacker, target);
+  }
+  if (selectedAbility === "Poison Strike") {
+    return poisonStrike(attacker, target);
   }
   const damage = calculateAttackDamage(attacker, criticalChance);
   takeDamage(target, damage);
@@ -663,9 +645,11 @@ const simulateBattle = (heroes, enemies, healAmount) => {
 };
 
 const stunStrike = (attacker, target) => {
-  const manaCost = 30;
-  const stunDamage = attacker.attack * 0.75;
-  const stunDuration = 1;
+  const ability = abilityDefinitions["Stun Strike"];
+  const manaCost = ability.manaCost;
+  const stunDamage = attacker.attack * ability.damageMultiplier;
+  const stunDuration = ability.duration;
+
   if (!attacker.isAlive) {
     return "Cannot stun defeated characters";
   }
@@ -682,7 +666,48 @@ const stunStrike = (attacker, target) => {
   return `${attacker.name} used Stun Strike on ${target.name} for ${stunDamage}.`;
 };
 
-console.log(party[0].job);
-console.log(party[0].abilities);
-console.log(party[1].abilities);
-console.log(enemies[0].abilities);
+const canUseAbility = (character, abilityName) => {
+  const ability = abilityDefinitions[abilityName];
+  if (!ability) {
+    return false;
+  }
+  const knowAbility = character.abilities.includes(abilityName);
+  const enoughMana = hasEnoughMana(character, ability.manaCost);
+  return knowAbility && enoughMana;
+};
+
+// console.log(selectAbility(party[0]));
+// console.log(selectAbility(party[1]));
+// console.log(selectAbility(party[2]));
+// console.log(selectAbility(party[4]));
+// console.log(selectAbility(enemies[0]));
+// console.log(selectAbility(enemies[3]));
+
+// console.log(characterTurn("Eric", party, [enemies[2]], 0));
+// console.log(characterTurn("Ren", party, [enemies[2]], 0));
+// console.log(characterTurn("Bo", party, [enemies[2]], 0));
+
+// console.log(enemies[2].health);
+// console.log(enemies[2].statusEffects);
+
+// console.log(stunStrike(party[0], enemies[2]));
+// console.log(party[0].mana);
+// console.log(enemies[2].health);
+// console.log(enemies[2].statusEffects);
+
+// console.log(characterTurn("Eric", party, [enemies[2]], 0));
+// console.log(characterTurn("Eric", party, [enemies[2]], 0));
+// console.log(characterTurn("Ren", party, [enemies[2]], 0));
+// console.log(enemies[2].health);
+// console.log(party[0].mana);
+// console.log(party[1].mana);
+
+const battleLog = simulateBattle(party, enemies, 100);
+
+console.log(battleLog);
+
+console.log(battleLog.every((entry) => typeof entry === "string"));
+
+console.log(party.every((character) => Number.isFinite(character.health)));
+
+console.log(enemies.every((character) => Number.isFinite(character.health)));
