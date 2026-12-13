@@ -369,7 +369,7 @@ const manaStrike = (attacker, target) => {
   }
   const damage = attacker.attack * damageMultiplier;
   takeDamage(target, damage);
-  return `${attacker.name} used Mana Strike! ${target.name} took ${damage} damage!`;
+  return createAttackEvent(attacker, target, "Mana Strike", damage, false);
 };
 
 const poisonStrike = (attacker, target) => {
@@ -394,7 +394,7 @@ const poisonStrike = (attacker, target) => {
   if (target.isAlive) {
     applyPoison(target, poisonDamage, poisonDuration);
   }
-  return `${attacker.name} used Poison Strike ${target.name} took ${damage} damage!`;
+  return createAttackEvent(attacker, target, "Poison Strike", damage, false);
 };
 
 const selectAbility = (character, target) => {
@@ -553,11 +553,19 @@ const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
     return poisonStrike(attacker, target);
   }
   const damage = calculateAttackDamage(attacker, criticalChance);
+  const isCritical = damage > attacker.attack;
   takeDamage(target, damage);
-  if (damage > attacker.attack) {
-    return `CRITICAL HIT! ${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP.`;
-  }
-  return `${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP`;
+  // if (damage > attacker.attack) {
+  //   return `CRITICAL HIT! ${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP.`;
+  // }
+  // return `${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP`;
+  return createAttackEvent(
+    attacker,
+    target,
+    selectedAbility,
+    damage,
+    isCritical,
+  );
 };
 
 const partyTurn = (attackers, defenders) => {
@@ -663,7 +671,14 @@ const stunStrike = (attacker, target) => {
 
   takeDamage(target, stunDamage);
   applyStun(target, stunDuration);
-  return `${attacker.name} used Stun Strike on ${target.name} for ${stunDamage}.`;
+  const attackEvent = createAttackEvent(
+    attacker,
+    target,
+    "Stun Strike",
+    stunDamage,
+    false,
+  );
+  return attackEvent;
 };
 
 const canUseAbility = (character, abilityName) => {
@@ -676,38 +691,28 @@ const canUseAbility = (character, abilityName) => {
   return knowAbility && enoughMana;
 };
 
-// console.log(selectAbility(party[0]));
-// console.log(selectAbility(party[1]));
-// console.log(selectAbility(party[2]));
-// console.log(selectAbility(party[4]));
-// console.log(selectAbility(enemies[0]));
-// console.log(selectAbility(enemies[3]));
+const createAttackEvent = (
+  attacker,
+  target,
+  abilityName,
+  damage,
+  isCritical,
+) => {
+  const attackEvent = {
+    type: "attack",
+    attacker: attacker.name,
+    target: target.name,
+    ability: abilityName,
+    damage,
+    remainingHealth: target.health,
+    isCritical: isCritical,
+  };
+  return attackEvent;
+};
 
-// console.log(characterTurn("Eric", party, [enemies[2]], 0));
-// console.log(characterTurn("Ren", party, [enemies[2]], 0));
-// console.log(characterTurn("Bo", party, [enemies[2]], 0));
-
-// console.log(enemies[2].health);
-// console.log(enemies[2].statusEffects);
-
-// console.log(stunStrike(party[0], enemies[2]));
-// console.log(party[0].mana);
-// console.log(enemies[2].health);
-// console.log(enemies[2].statusEffects);
-
-// console.log(characterTurn("Eric", party, [enemies[2]], 0));
-// console.log(characterTurn("Eric", party, [enemies[2]], 0));
-// console.log(characterTurn("Ren", party, [enemies[2]], 0));
-// console.log(enemies[2].health);
-// console.log(party[0].mana);
-// console.log(party[1].mana);
-
-const battleLog = simulateBattle(party, enemies, 100);
-
-console.log(battleLog);
-
-console.log(battleLog.every((entry) => typeof entry === "string"));
-
-console.log(party.every((character) => Number.isFinite(character.health)));
-
-console.log(enemies.every((character) => Number.isFinite(character.health)));
+const formatAttackEvent = (event) => {
+  if (event.isCritical) {
+    return `CRITICAL HIT!!! ${event.attacker} hit ${event.target} with ${event.ability} for ${event.damage} ${event.target}'s health is now ${event.remainingHealth}`;
+  }
+  return `${event.attacker} hit ${event.target} with ${event.ability} for ${event.damage}. ${event.target}'s health is now ${event.remainingHealth}`;
+};
