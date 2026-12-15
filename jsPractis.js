@@ -264,6 +264,7 @@ const processStun = (character) => {
 };
 
 const processRegeneration = (character) => {
+  const health = character.health;
   const regenerationLog = [];
   if (!character.isAlive) {
     return regenerationLog;
@@ -271,8 +272,14 @@ const processRegeneration = (character) => {
   for (const effect of character.statusEffects) {
     if (effect.name === "Regeneration" && effect.duration > 0) {
       heal(character, effect.amount);
+      const healthRecovered = character.health - health;
       effect.duration--;
-      regenerationLog.push(`${character.name} / ${character.health}`);
+      const regenerationEvent = createRegenerationEvent(
+        character,
+        healthRecovered,
+        effect.duration,
+      );
+      regenerationLog.push(regenerationEvent);
     }
   }
   return regenerationLog;
@@ -298,7 +305,12 @@ const processPoison = (character) => {
     if (effect.name === "Poison" && effect.duration > 0) {
       takeDamage(character, effect.damage);
       effect.duration--;
-      poisonLog.push(`${character.name} took ${effect.damage} poison damage`);
+      const poisonEvent = createPoisonEvent(
+        character,
+        effect.damage,
+        effect.duration,
+      );
+      poisonLog.push(poisonEvent);
       if (!character.isAlive) {
         break;
       }
@@ -491,11 +503,15 @@ const getMostInjuredCharacter = (heroes) => {
 
 const autoHeal = (heroes, amount) => {
   const target = getMostInjuredCharacter(heroes);
+
   if (target === undefined) {
     return "No living characters to heal";
   }
+  const previousHealth = target.health;
   heal(target, amount);
-  return target;
+  const amountHealed = target.health - previousHealth;
+
+  return createHealingEvent(target, amountHealed);
 };
 
 const autoRevive = (heroes) => {
@@ -504,7 +520,8 @@ const autoRevive = (heroes) => {
     return "No dead characters to revive.";
   }
   reviveCharacter(heroes, target.name);
-  return target;
+  const reviveEvent = createReviveEvent(target);
+  return reviveEvent;
 };
 
 const needsHealing = (heroes) => {
@@ -517,13 +534,13 @@ const needsHealing = (heroes) => {
 const healerTurn = (heroes, amount) => {
   const allAlive = isEveryoneAlive(heroes);
   if (!allAlive) {
-    const revivedCharacter = autoRevive(heroes);
-    return `${revivedCharacter.name} was resurrected with ${revivedCharacter.health} HP`;
+    const reviveEvent = autoRevive(heroes, amount);
+    return reviveEvent;
   }
   const hasInjuredCharacters = needsHealing(heroes);
   if (hasInjuredCharacters) {
-    const healedCharacter = autoHeal(heroes, amount);
-    return `${healedCharacter.name} was healed and now has ${healedCharacter.health}/${healedCharacter.maxHealth} HP`;
+    const healingEvent = autoHeal(heroes, amount);
+    return healingEvent;
   }
   return "No healing or resurrection needed";
 };
@@ -716,3 +733,120 @@ const formatAttackEvent = (event) => {
   }
   return `${event.attacker} hit ${event.target} with ${event.ability} for ${event.damage}. ${event.target}'s health is now ${event.remainingHealth}`;
 };
+
+const formatBattleEvent = (event) => {
+  if (typeof event === "string") {
+    return event;
+  }
+  if (
+    typeof event === "object" &&
+    event !== null &&
+    !Array.isArray(event) &&
+    event.type === "attack"
+  ) {
+    const formattedAttackEvent = formatAttackEvent(event);
+    return formattedAttackEvent;
+  }
+  if (
+    typeof event === "object" &&
+    event !== null &&
+    !Array.isArray(event) &&
+    event.type === "heal"
+  ) {
+    const formattedHealEvent = formatHealingEvent(event);
+    return formattedHealEvent;
+  }
+  if (
+    typeof event === "object" &&
+    event !== null &&
+    !Array.isArray(event) &&
+    event.type === "revive"
+  ) {
+    const formattedReviveEvent = formatReviveEvent(event);
+    return formattedReviveEvent;
+  }
+
+  if (
+    typeof event === "object" &&
+    event !== null &&
+    !Array.isArray(event) &&
+    event.type === "poison"
+  ) {
+    const formattedPoisonEvent = formatPoisonEvent(event);
+    return formattedPoisonEvent;
+  }
+  return "Invalid battle event.";
+};
+
+const formatBattleLog = (battleLog) => {
+  const formattedBattleLog = battleLog.map((log) => formatBattleEvent(log));
+  return formattedBattleLog;
+};
+
+const createHealingEvent = (target, amountHealed) => {
+  const healEvent = {
+    type: "heal",
+    target: target.name,
+    amountHealed: amountHealed,
+    remainingHealth: target.health,
+    maxHealth: target.maxHealth,
+  };
+  return healEvent;
+};
+
+const formatHealingEvent = (event) => {
+  return `${event.target} has been healed for ${event.amountHealed}. Remaining health is ${event.remainingHealth}/${event.maxHealth}`;
+};
+
+const createReviveEvent = (target) => {
+  const reviveObject = {
+    type: "revive",
+    target: target.name,
+    remainingHealth: target.health,
+    maxHealth: target.maxHealth,
+    isAlive: target.isAlive,
+  };
+  return reviveObject;
+};
+
+const formatReviveEvent = (event) => {
+  return `${event.target} has been resurrected with ${event.remainingHealth}/${event.maxHealth} HP`;
+};
+
+const createPoisonEvent = (target, damage, remainingDuration) => {
+  const poisonObject = {
+    type: "poison",
+    target: target.name,
+    damage: damage,
+    remainingHealth: target.health,
+    remainingDuration: remainingDuration,
+    isAlive: target.isAlive,
+  };
+  return poisonObject;
+};
+
+const formatPoisonEvent = (event) => {
+  return `${event.target} took ${event.damage} poison damage. Remaining HP: ${event.remainingHealth}. Poison duration: ${event.remainingDuration}`;
+};
+
+const createRegenerationEvent = (target, amountHealed, remainingDuration) => {
+  const regenObject = {
+    type: "regeneration",
+    target: target.name,
+    amountHealed: amountHealed,
+    remainingHealth: target.health,
+    maxHealth: target.maxHealth,
+    remainingDuration: remainingDuration,
+  };
+  return regenObject;
+};
+
+takeDamage(party[0], 120);
+applyRegeneration(party[0], 50, 3);
+
+console.log(JSON.stringify(processRegeneration(party[0]), null, 2));
+console.log(JSON.stringify(processRegeneration(party[0]), null, 2));
+console.log(JSON.stringify(processRegeneration(party[0]), null, 2));
+console.log(processRegeneration(party[0]));
+console.log(processRegeneration(party[5]));
+console.log(processRegeneration(party[1]));
