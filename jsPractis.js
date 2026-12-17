@@ -1,3 +1,31 @@
+const testHeroes = [
+  {
+    name: "Cloud",
+    health: 500,
+    maxHealth: 500,
+    attack: 0,
+    mana: 0,
+    maxMana: 0,
+    isAlive: true,
+    abilities: [],
+    statusEffects: [],
+  },
+];
+
+const testEnemies = [
+  {
+    name: "Training Dummy",
+    health: 500,
+    maxHealth: 500,
+    attack: 0,
+    mana: 0,
+    maxMana: 0,
+    isAlive: true,
+    abilities: [],
+    statusEffects: [],
+  },
+];
+
 const party = [
   {
     name: "Eric",
@@ -188,13 +216,20 @@ const restoreMana = (character, amount) => {
 };
 
 const regeneratePartyMana = (characters, amount) => {
+  const manaRecoveryLog = [];
+
   for (const character of characters) {
     if (!character.isAlive) {
       continue;
     }
+    const mana = character.mana;
     restoreMana(character, amount);
+    const recoveredMana = character.mana - mana;
+    if (recoveredMana > 0) {
+      manaRecoveryLog.push(createManaRecoveryEvent(character, recoveredMana));
+    }
   }
-  return characters;
+  return manaRecoveryLog;
 };
 
 const hasStatusEffect = (character, effectName) => {
@@ -553,7 +588,7 @@ const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
   }
   const shouldSkipTurn = processStun(attacker);
   if (shouldSkipTurn) {
-    return `${attacker.name} is stunned. Turn skipped.`;
+    return createSkippedTurnEvent(attacker, "Stun");
   }
   const target = selectRandomTarget(defenders);
   if (!target) {
@@ -572,10 +607,6 @@ const characterTurn = (name, attackers, defenders, criticalChance = 0.2) => {
   const damage = calculateAttackDamage(attacker, criticalChance);
   const isCritical = damage > attacker.attack;
   takeDamage(target, damage);
-  // if (damage > attacker.attack) {
-  //   return `CRITICAL HIT! ${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP.`;
-  // }
-  // return `${attacker.name} attacked ${target.name} for ${damage}, ${target.name} now has ${target.health} HP`;
   return createAttackEvent(
     attacker,
     target,
@@ -610,7 +641,6 @@ const battleRound = (heroes, enemies, healAmount) => {
   battleLog.push(...heroStatusLog, ...enemyStatusEffectLog);
 
   if (battleStatus !== "Ongoing") {
-    battleLog.push(battleStatus);
     return battleLog;
   }
 
@@ -618,20 +648,20 @@ const battleRound = (heroes, enemies, healAmount) => {
   battleLog.push(...heroAttacks);
 
   if (hasSurvivor(enemies) === false) {
-    battleLog.push("Victory!");
     return battleLog;
   }
   const enemyAttacks = partyTurn(enemies, heroes);
   battleLog.push(...enemyAttacks);
   if (hasSurvivor(heroes) === false) {
-    battleLog.push("Defeat");
     return battleLog;
   }
   const healerResult = healerTurn(heroes, healAmount);
+  const heroBattleLog = regeneratePartyMana(heroes, manaRegenAmount);
+  const enemyBattleLog = regeneratePartyMana(enemies, manaRegenAmount);
+
   battleLog.push(healerResult);
-  regeneratePartyMana(heroes, manaRegenAmount);
-  regeneratePartyMana(enemies, manaRegenAmount);
-  battleLog.push("Living character regenerated mana.");
+  battleLog.push(...heroBattleLog, ...enemyBattleLog);
+
   return battleLog;
 };
 
@@ -654,7 +684,7 @@ const simulateBattle = (heroes, enemies, healAmount) => {
   const battleLog = [];
   let roundNumber = 1;
   while (getBattleStatus(heroes, enemies) === "Ongoing" && roundNumber <= 100) {
-    battleLog.push(`--- Round ${roundNumber} ---`);
+    battleLog.push(createRoundStartEvent(roundNumber));
     const roundLog = battleRound(heroes, enemies, healAmount);
     battleLog.push(...roundLog);
     roundNumber++;
@@ -662,9 +692,9 @@ const simulateBattle = (heroes, enemies, healAmount) => {
 
   const finalStatus = getBattleStatus(heroes, enemies);
   if (finalStatus === "Ongoing") {
-    battleLog.push("Round Limit Reached");
+    battleLog.push(createBattleEndEvent("Round Limit Reached"));
   } else {
-    battleLog.push(`Battle Ended: ${finalStatus}`);
+    battleLog.push(createBattleEndEvent(finalStatus));
   }
   return battleLog;
 };
@@ -735,45 +765,50 @@ const formatAttackEvent = (event) => {
 };
 
 const formatBattleEvent = (event) => {
+  const eventValidation =
+    typeof event === "object" && event !== null && !Array.isArray(event);
   if (typeof event === "string") {
     return event;
   }
-  if (
-    typeof event === "object" &&
-    event !== null &&
-    !Array.isArray(event) &&
-    event.type === "attack"
-  ) {
+  if (!eventValidation) {
+    return "Invalid battle event.";
+  }
+  if (event.type === "attack") {
     const formattedAttackEvent = formatAttackEvent(event);
     return formattedAttackEvent;
   }
-  if (
-    typeof event === "object" &&
-    event !== null &&
-    !Array.isArray(event) &&
-    event.type === "heal"
-  ) {
+  if (event.type === "heal") {
     const formattedHealEvent = formatHealingEvent(event);
     return formattedHealEvent;
   }
-  if (
-    typeof event === "object" &&
-    event !== null &&
-    !Array.isArray(event) &&
-    event.type === "revive"
-  ) {
+  if (event.type === "revive") {
     const formattedReviveEvent = formatReviveEvent(event);
     return formattedReviveEvent;
   }
 
-  if (
-    typeof event === "object" &&
-    event !== null &&
-    !Array.isArray(event) &&
-    event.type === "poison"
-  ) {
+  if (event.type === "poison") {
     const formattedPoisonEvent = formatPoisonEvent(event);
     return formattedPoisonEvent;
+  }
+  if (event.type === "regeneration") {
+    const formattedRegenerationEvent = formatRegenerationEvent(event);
+    return formattedRegenerationEvent;
+  }
+  if (event.type === "skippedTurn") {
+    const formattedSkippedTurnEvent = formatSkippedTurnEvent(event);
+    return formattedSkippedTurnEvent;
+  }
+  if (event.type === "manaRecovery") {
+    const formattedManaRecoveryEvent = formatManaRecoveryEvent(event);
+    return formattedManaRecoveryEvent;
+  }
+  if (event.type === "roundStart") {
+    const formattedRoundStartEvent = formatRoundStartEvent(event);
+    return formattedRoundStartEvent;
+  }
+  if (event.type === "battleEnd") {
+    const formattedBattleEndEvent = formatBattleEndEvent(event);
+    return formattedBattleEndEvent;
   }
   return "Invalid battle event.";
 };
@@ -841,12 +876,74 @@ const createRegenerationEvent = (target, amountHealed, remainingDuration) => {
   return regenObject;
 };
 
-takeDamage(party[0], 120);
-applyRegeneration(party[0], 50, 3);
+const formatRegenerationEvent = (event) => {
+  return `${event.target} is regenerating for ${event.amountHealed} HP. His health is now ${event.remainingHealth}/${event.maxHealth} HP. Turns left: ${event.remainingDuration}`;
+};
+const createSkippedTurnEvent = (character, reason) => {
+  const skippedTurnObject = {
+    type: "skippedTurn",
+    character: character.name,
+    reason,
+  };
+  return skippedTurnObject;
+};
 
-console.log(JSON.stringify(processRegeneration(party[0]), null, 2));
-console.log(JSON.stringify(processRegeneration(party[0]), null, 2));
-console.log(JSON.stringify(processRegeneration(party[0]), null, 2));
-console.log(processRegeneration(party[0]));
-console.log(processRegeneration(party[5]));
-console.log(processRegeneration(party[1]));
+const formatSkippedTurnEvent = (event) => {
+  return `${event.character}'s turn has been skipped. Reason: ${event.reason}`;
+};
+
+const createManaRecoveryEvent = (character, amountRecovered) => {
+  const manaRecoveryEventObject = {
+    type: "manaRecovery",
+    character: character.name,
+    amountRecovered,
+    remainingMana: character.mana,
+    maxMana: character.maxMana,
+  };
+  return manaRecoveryEventObject;
+};
+
+const formatManaRecoveryEvent = (event) => {
+  return `${event.character} has recovered ${event.amountRecovered} MP. Current MP: ${event.remainingMana}/${event.maxMana} MP.`;
+};
+
+const createRoundStartEvent = (roundNumber) => {
+  const roundStartEventObject = {
+    type: "roundStart",
+    roundNumber,
+  };
+  return roundStartEventObject;
+};
+const formatRoundStartEvent = (event) => {
+  return `--- Round ${event.roundNumber} ---`;
+};
+
+const createBattleEndEvent = (outcome) => {
+  const battleEndEventObject = {
+    type: "battleEnd",
+    outcome,
+  };
+  return battleEndEventObject;
+};
+
+const formatBattleEndEvent = (event) => {
+  if (event.outcome === "Round Limit Reached") {
+    return event.outcome;
+  }
+  return `Battle Ended: ${event.outcome}`;
+};
+
+const testBattleLog = simulateBattle(testHeroes, testEnemies, 0);
+
+const roundStartEvents = testBattleLog.filter(
+  (event) => event.type === "roundStart",
+);
+
+const battleEndEvents = testBattleLog.filter(
+  (event) => event.type === "battleEnd",
+);
+
+console.log(roundStartEvents.length);
+console.log(battleEndEvents.length);
+console.log(JSON.stringify(testBattleLog[testBattleLog.length - 1]));
+console.log(formatBattleEvent(testBattleLog[testBattleLog.length - 1]));
