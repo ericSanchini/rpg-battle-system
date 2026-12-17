@@ -1,3 +1,5 @@
+import { abilityDefinitions } from "./src/data/abilities.js";
+
 const testHeroes = [
   {
     name: "Cloud",
@@ -151,28 +153,6 @@ const enemies = [
     statusEffects: [],
   },
 ];
-
-const abilityDefinitions = {
-  "Mana Strike": {
-    manaCost: 25,
-    damageMultiplier: 1.5,
-  },
-
-  "Poison Strike": {
-    manaCost: 20,
-    damageMultiplier: 1,
-    statusEffect: "Poison",
-    duration: 3,
-    poisonDamage: 30,
-  },
-
-  "Stun Strike": {
-    manaCost: 30,
-    damageMultiplier: 0.75,
-    statusEffect: "Stun",
-    duration: 1,
-  },
-};
 
 const findCharacter = (heroes, name) => {
   const character = heroes.find((hero) => {
@@ -943,7 +923,9 @@ const battleEndEvents = testBattleLog.filter(
   (event) => event.type === "battleEnd",
 );
 
-console.log(roundStartEvents.length);
-console.log(battleEndEvents.length);
-console.log(JSON.stringify(testBattleLog[testBattleLog.length - 1]));
-console.log(formatBattleEvent(testBattleLog[testBattleLog.length - 1]));
+const battleLog = simulateBattle(party, enemies, 100);
+const formattedBattleLog = formatBattleLog(battleLog);
+
+console.log(formattedBattleLog.join("\n"));
+console.log(battleLog.length === formattedBattleLog.length);
+console.log(!formattedBattleLog.includes("Invalid battle event."));

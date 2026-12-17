@@ -1,0 +1,21 @@
+{
+  "name": "rpg-battle-system",
+  "version": "1.0.0",
+  "description": "This is a battle system for an RPG I'm putting together for my portfolio.",
+  "main": "jsPractis.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ericSanchini/rpg-battle-system.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ericSanchini/rpg-battle-system/issues"
+  },
+  "homepage": "https://github.com/ericSanchini/rpg-battle-system#readme"
+}
