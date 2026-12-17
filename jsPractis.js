@@ -1,5 +1,16 @@
 import { abilityDefinitions } from "./src/data/abilities.js";
 import { enemies, party } from "./src/data/characters.js";
+import {
+  createAttackEvent,
+  createHealingEvent,
+  createReviveEvent,
+  createPoisonEvent,
+  createRegenerationEvent,
+  createSkippedTurnEvent,
+  createManaRecoveryEvent,
+  createRoundStartEvent,
+  createBattleEndEvent,
+} from "./src/events/eventCreators.js";
 
 const testHeroes = [
   {
@@ -593,25 +604,6 @@ const canUseAbility = (character, abilityName) => {
   return knowAbility && enoughMana;
 };
 
-const createAttackEvent = (
-  attacker,
-  target,
-  abilityName,
-  damage,
-  isCritical,
-) => {
-  const attackEvent = {
-    type: "attack",
-    attacker: attacker.name,
-    target: target.name,
-    ability: abilityName,
-    damage,
-    remainingHealth: target.health,
-    isCritical: isCritical,
-  };
-  return attackEvent;
-};
-
 const formatAttackEvent = (event) => {
   if (event.isCritical) {
     return `CRITICAL HIT!!! ${event.attacker} hit ${event.target} with ${event.ability} for ${event.damage} ${event.target}'s health is now ${event.remainingHealth}`;
@@ -673,112 +665,32 @@ const formatBattleLog = (battleLog) => {
   return formattedBattleLog;
 };
 
-const createHealingEvent = (target, amountHealed) => {
-  const healEvent = {
-    type: "heal",
-    target: target.name,
-    amountHealed: amountHealed,
-    remainingHealth: target.health,
-    maxHealth: target.maxHealth,
-  };
-  return healEvent;
-};
-
 const formatHealingEvent = (event) => {
   return `${event.target} has been healed for ${event.amountHealed}. Remaining health is ${event.remainingHealth}/${event.maxHealth}`;
-};
-
-const createReviveEvent = (target) => {
-  const reviveObject = {
-    type: "revive",
-    target: target.name,
-    remainingHealth: target.health,
-    maxHealth: target.maxHealth,
-    isAlive: target.isAlive,
-  };
-  return reviveObject;
 };
 
 const formatReviveEvent = (event) => {
   return `${event.target} has been resurrected with ${event.remainingHealth}/${event.maxHealth} HP`;
 };
 
-const createPoisonEvent = (target, damage, remainingDuration) => {
-  const poisonObject = {
-    type: "poison",
-    target: target.name,
-    damage: damage,
-    remainingHealth: target.health,
-    remainingDuration: remainingDuration,
-    isAlive: target.isAlive,
-  };
-  return poisonObject;
-};
-
 const formatPoisonEvent = (event) => {
   return `${event.target} took ${event.damage} poison damage. Remaining HP: ${event.remainingHealth}. Poison duration: ${event.remainingDuration}`;
 };
 
-const createRegenerationEvent = (target, amountHealed, remainingDuration) => {
-  const regenObject = {
-    type: "regeneration",
-    target: target.name,
-    amountHealed: amountHealed,
-    remainingHealth: target.health,
-    maxHealth: target.maxHealth,
-    remainingDuration: remainingDuration,
-  };
-  return regenObject;
-};
-
 const formatRegenerationEvent = (event) => {
   return `${event.target} is regenerating for ${event.amountHealed} HP. His health is now ${event.remainingHealth}/${event.maxHealth} HP. Turns left: ${event.remainingDuration}`;
-};
-const createSkippedTurnEvent = (character, reason) => {
-  const skippedTurnObject = {
-    type: "skippedTurn",
-    character: character.name,
-    reason,
-  };
-  return skippedTurnObject;
 };
 
 const formatSkippedTurnEvent = (event) => {
   return `${event.character}'s turn has been skipped. Reason: ${event.reason}`;
 };
 
-const createManaRecoveryEvent = (character, amountRecovered) => {
-  const manaRecoveryEventObject = {
-    type: "manaRecovery",
-    character: character.name,
-    amountRecovered,
-    remainingMana: character.mana,
-    maxMana: character.maxMana,
-  };
-  return manaRecoveryEventObject;
-};
-
 const formatManaRecoveryEvent = (event) => {
   return `${event.character} has recovered ${event.amountRecovered} MP. Current MP: ${event.remainingMana}/${event.maxMana} MP.`;
 };
 
-const createRoundStartEvent = (roundNumber) => {
-  const roundStartEventObject = {
-    type: "roundStart",
-    roundNumber,
-  };
-  return roundStartEventObject;
-};
 const formatRoundStartEvent = (event) => {
   return `--- Round ${event.roundNumber} ---`;
-};
-
-const createBattleEndEvent = (outcome) => {
-  const battleEndEventObject = {
-    type: "battleEnd",
-    outcome,
-  };
-  return battleEndEventObject;
 };
 
 const formatBattleEndEvent = (event) => {
