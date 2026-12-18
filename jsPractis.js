@@ -7,9 +7,9 @@ import {
   createPoisonEvent,
   createRegenerationEvent,
   createSkippedTurnEvent,
-  createManaRecoveryEvent,
   createRoundStartEvent,
   createBattleEndEvent,
+  createManaRecoveryEvent,
 } from "./src/events/eventCreators.js";
 import { formatBattleLog } from "./src/events/eventFormatters.js";
 import { takeDamage, heal } from "./src/engine/health.js";
@@ -20,6 +20,13 @@ import {
   isEveryoneAlive,
   getMostInjuredCharacter,
 } from "./src/engine/targeting.js";
+
+import {
+  hasEnoughMana,
+  consumeMana,
+  restoreMana,
+  regeneratePartyMana,
+} from "./src/engine/mana.js";
 
 const testHeroes = [
   {
@@ -48,44 +55,6 @@ const testEnemies = [
     statusEffects: [],
   },
 ];
-
-const hasEnoughMana = (character, manaCost) => {
-  return character.mana >= manaCost;
-};
-
-const consumeMana = (character, manaCost) => {
-  if (hasEnoughMana(character, manaCost) === false) {
-    return false;
-  }
-  character.mana -= manaCost;
-  return true;
-};
-// -= subtracts value and assigns the result to the orignal property
-
-const restoreMana = (character, amount) => {
-  character.mana += amount;
-  if (character.mana > character.maxMana) {
-    character.mana = character.maxMana;
-  }
-  return character;
-};
-
-const regeneratePartyMana = (characters, amount) => {
-  const manaRecoveryLog = [];
-
-  for (const character of characters) {
-    if (!character.isAlive) {
-      continue;
-    }
-    const mana = character.mana;
-    restoreMana(character, amount);
-    const recoveredMana = character.mana - mana;
-    if (recoveredMana > 0) {
-      manaRecoveryLog.push(createManaRecoveryEvent(character, recoveredMana));
-    }
-  }
-  return manaRecoveryLog;
-};
 
 const hasStatusEffect = (character, effectName) => {
   return character.statusEffects.some(

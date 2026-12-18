@@ -76,17 +76,6 @@ export const createSkippedTurnEvent = (character, reason) => {
   return skippedTurnObject;
 };
 
-export const createManaRecoveryEvent = (character, amountRecovered) => {
-  const manaRecoveryEventObject = {
-    type: "manaRecovery",
-    character: character.name,
-    amountRecovered,
-    remainingMana: character.mana,
-    maxMana: character.maxMana,
-  };
-  return manaRecoveryEventObject;
-};
-
 export const createRoundStartEvent = (roundNumber) => {
   const roundStartEventObject = {
     type: "roundStart",
@@ -101,4 +90,15 @@ export const createBattleEndEvent = (outcome) => {
     outcome,
   };
   return battleEndEventObject;
+};
+
+export const createManaRecoveryEvent = (character, amountRecovered) => {
+  const manaRecoveryEventObject = {
+    type: "manaRecovery",
+    character: character.name,
+    amountRecovered,
+    remainingMana: character.mana,
+    maxMana: character.maxMana,
+  };
+  return manaRecoveryEventObject;
 };
