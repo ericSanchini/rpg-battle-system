@@ -12,6 +12,7 @@ import {
   createBattleEndEvent,
 } from "./src/events/eventCreators.js";
 import { formatBattleLog } from "./src/events/eventFormatters.js";
+import { takeDamage, heal } from "./src/engine/health.js";
 
 const testHeroes = [
   {
@@ -187,17 +188,6 @@ const processRegeneration = (character) => {
   return regenerationLog;
 };
 
-const takeDamage = (character, damage) => {
-  character.health = character.health - damage;
-
-  if (character.health <= 0) {
-    character.health = 0;
-    character.isAlive = false;
-  }
-
-  return character;
-};
-
 const processPoison = (character) => {
   const poisonLog = [];
   if (!character.isAlive) {
@@ -330,16 +320,6 @@ const selectAbility = (character, target) => {
     return "Mana Strike";
   }
   return "Normal Attack";
-};
-
-const heal = (character, amount) => {
-  character.health = character.health + amount;
-
-  if (character.health > character.maxHealth) {
-    character.health = character.maxHealth;
-  }
-
-  return character;
 };
 
 const healCharacter = (heroes, name, amount) => {
