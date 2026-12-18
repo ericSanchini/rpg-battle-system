@@ -27,164 +27,27 @@ import {
   restoreMana,
   regeneratePartyMana,
 } from "./src/engine/mana.js";
+import {
+  processPartyStatusEffects,
+  removeExpiredEffects,
+  processStun,
+  applyStun,
+  processRegeneration,
+  applyRegeneration,
+  processPoison,
+  applyPoison,
+  hasStatusEffect,
+} from "./src/engine/statusEffects.js";
 
-const testHeroes = [
-  {
-    name: "Cloud",
-    health: 500,
-    maxHealth: 500,
-    attack: 0,
-    mana: 0,
-    maxMana: 0,
-    isAlive: true,
-    abilities: [],
-    statusEffects: [],
-  },
-];
-
-const testEnemies = [
-  {
-    name: "Training Dummy",
-    health: 500,
-    maxHealth: 500,
-    attack: 0,
-    mana: 0,
-    maxMana: 0,
-    isAlive: true,
-    abilities: [],
-    statusEffects: [],
-  },
-];
-
-const hasStatusEffect = (character, effectName) => {
-  return character.statusEffects.some(
-    (effect) => effect.name === effectName && effect.duration > 0,
-  );
-};
-
-const applyPoison = (character, damage, duration) => {
-  if (!character.isAlive) {
-    return "Cannot poison a defeated character";
-  }
-
-  const isPoisoned = hasStatusEffect(character, "Poison");
-  if (isPoisoned) {
-    return `${character.name} is already poisoned.`;
-  }
-  const poisonEffect = { name: "Poison", damage: damage, duration: duration };
-  character.statusEffects.push(poisonEffect);
-  return `${character.name} is ${poisonEffect.name}ed.`;
-};
-
-const applyRegeneration = (character, amount, duration) => {
-  if (!character.isAlive) {
-    return "Cannot regenerate a defeated character.";
-  }
-  const isRegenerating = hasStatusEffect(character, "Regeneration");
-  if (isRegenerating) {
-    return `${character.name} is already regenerating.`;
-  }
-  const regenerationEffect = {
-    name: "Regeneration",
-    amount: amount,
-    duration: duration,
-  };
-  character.statusEffects.push(regenerationEffect);
-  return `${character.name} has gained regeneration`;
-};
-
-const applyStun = (character, duration) => {
-  if (!character.isAlive) {
-    return "Defeated characters cannot be stunned.";
-  }
-  const isStunned = hasStatusEffect(character, "Stun");
-  if (isStunned === true) {
-    return `${character.name} is already stunned.`;
-  }
-  const stunEffect = { name: "Stun", duration: duration };
-  character.statusEffects.push(stunEffect);
-  return `${character.name} has been stunned.`;
-};
-
-const processStun = (character) => {
-  if (!character.isAlive) {
-    return false;
-  }
-  const stunEffect = character.statusEffects.find((effect) => {
-    return effect.name === "Stun" && effect.duration > 0;
-  });
-
-  if (stunEffect === undefined) {
-    return false;
-  }
-  stunEffect.duration--;
-  removeExpiredEffects(character);
-  return true;
-};
-
-const processRegeneration = (character) => {
-  const health = character.health;
-  const regenerationLog = [];
-  if (!character.isAlive) {
-    return regenerationLog;
-  }
-  for (const effect of character.statusEffects) {
-    if (effect.name === "Regeneration" && effect.duration > 0) {
-      heal(character, effect.amount);
-      const healthRecovered = character.health - health;
-      effect.duration--;
-      const regenerationEvent = createRegenerationEvent(
-        character,
-        healthRecovered,
-        effect.duration,
-      );
-      regenerationLog.push(regenerationEvent);
-    }
-  }
-  return regenerationLog;
-};
-
-const processPoison = (character) => {
-  const poisonLog = [];
-  if (!character.isAlive) {
-    return poisonLog;
-  }
-  for (const effect of character.statusEffects) {
-    if (effect.name === "Poison" && effect.duration > 0) {
-      takeDamage(character, effect.damage);
-      effect.duration--;
-      const poisonEvent = createPoisonEvent(
-        character,
-        effect.damage,
-        effect.duration,
-      );
-      poisonLog.push(poisonEvent);
-      if (!character.isAlive) {
-        break;
-      }
-    }
-  }
-  return poisonLog;
-};
-
-const removeExpiredEffects = (character) => {
-  const statusFilter = character.statusEffects.filter(
-    (effect) => effect.duration > 0,
-  );
-  character.statusEffects = statusFilter;
-  return character.statusEffects;
-};
-
-const processPartyStatusEffects = (characters) => {
-  const statusEffectLog = [];
-  for (const character of characters) {
-    const poisonResult = processPoison(character);
-    const regenerationResult = processRegeneration(character);
-    statusEffectLog.push(...poisonResult, ...regenerationResult);
-    removeExpiredEffects(character);
-  }
-  return statusEffectLog;
-};
+import {
+  isCriticalHit,
+  calculateAttackDamage,
+  canUseAbility,
+  selectAbility,
+  manaStrike,
+  poisonStrike,
+  stunStrike,
+} from "./src/engine/combat.js";
 
 const attackCharacter = (heroes, name, damage) => {
   const target = findCharacter(heroes, name);
@@ -199,83 +62,6 @@ const attackCharacter = (heroes, name, damage) => {
 
   takeDamage(target, damage);
   return target;
-};
-
-const isCriticalHit = (criticalChance) => {
-  const roll = Math.random();
-  return roll < criticalChance;
-};
-
-const calculateAttackDamage = (attacker, criticalChance) => {
-  const isCritical = isCriticalHit(criticalChance);
-  if (isCritical) {
-    return attacker.attack * 2;
-  }
-  return attacker.attack;
-};
-
-const manaStrike = (attacker, target) => {
-  const ability = abilityDefinitions["Mana Strike"];
-  const manaCost = ability.manaCost;
-  const damageMultiplier = ability.damageMultiplier;
-  if (!attacker.isAlive) {
-    return `${attacker.name} cannot attack.`;
-  }
-  if (!target.isAlive) {
-    return `${target.name} is already defeated.`;
-  }
-  if (consumeMana(attacker, manaCost) === false) {
-    return "You don't have enough mana.";
-  }
-  const damage = attacker.attack * damageMultiplier;
-  takeDamage(target, damage);
-  return createAttackEvent(attacker, target, "Mana Strike", damage, false);
-};
-
-const poisonStrike = (attacker, target) => {
-  const ability = abilityDefinitions["Poison Strike"];
-  const manaCost = ability.manaCost;
-  const damageMultiplier = ability.damageMultiplier;
-  const poisonDamage = ability.poisonDamage;
-  const poisonDuration = ability.duration;
-
-  if (!attacker.isAlive) {
-    return `${attacker.name} is defeated and unable to cast Poison Strike`;
-  }
-  if (!target.isAlive) {
-    return `${target.name} is defeated and unable to cast Poison Strike`;
-  }
-
-  if (consumeMana(attacker, manaCost) === false) {
-    return "You don't have enough mana.";
-  }
-  const damage = attacker.attack * damageMultiplier;
-  takeDamage(target, damage);
-  if (target.isAlive) {
-    applyPoison(target, poisonDamage, poisonDuration);
-  }
-  return createAttackEvent(attacker, target, "Poison Strike", damage, false);
-};
-
-const selectAbility = (character, target) => {
-  if (
-    canUseAbility(character, "Stun Strike") &&
-    !hasStatusEffect(target, "Stun")
-  ) {
-    return "Stun Strike";
-  }
-
-  if (
-    canUseAbility(character, "Poison Strike") &&
-    !hasStatusEffect(target, "Poison")
-  ) {
-    return "Poison Strike";
-  }
-
-  if (canUseAbility(character, "Mana Strike")) {
-    return "Mana Strike";
-  }
-  return "Normal Attack";
 };
 
 const healCharacter = (heroes, name, amount) => {
@@ -475,45 +261,6 @@ const simulateBattle = (heroes, enemies, healAmount) => {
     battleLog.push(createBattleEndEvent(finalStatus));
   }
   return battleLog;
-};
-
-const stunStrike = (attacker, target) => {
-  const ability = abilityDefinitions["Stun Strike"];
-  const manaCost = ability.manaCost;
-  const stunDamage = attacker.attack * ability.damageMultiplier;
-  const stunDuration = ability.duration;
-
-  if (!attacker.isAlive) {
-    return "Cannot stun defeated characters";
-  }
-  if (!target.isAlive) {
-    return "Cannot Stun defeated enemies";
-  }
-  const useMana = consumeMana(attacker, manaCost);
-  if (!useMana) {
-    return `${attacker.name} doesn't have enough mana.`;
-  }
-
-  takeDamage(target, stunDamage);
-  applyStun(target, stunDuration);
-  const attackEvent = createAttackEvent(
-    attacker,
-    target,
-    "Stun Strike",
-    stunDamage,
-    false,
-  );
-  return attackEvent;
-};
-
-const canUseAbility = (character, abilityName) => {
-  const ability = abilityDefinitions[abilityName];
-  if (!ability) {
-    return false;
-  }
-  const knowAbility = character.abilities.includes(abilityName);
-  const enoughMana = hasEnoughMana(character, ability.manaCost);
-  return knowAbility && enoughMana;
 };
 
 const testBattleLog = simulateBattle(testHeroes, testEnemies, 0);
