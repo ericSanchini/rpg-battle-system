@@ -13,6 +13,13 @@ import {
 } from "./src/events/eventCreators.js";
 import { formatBattleLog } from "./src/events/eventFormatters.js";
 import { takeDamage, heal } from "./src/engine/health.js";
+import {
+  findCharacter,
+  selectRandomTarget,
+  hasSurvivor,
+  isEveryoneAlive,
+  getMostInjuredCharacter,
+} from "./src/engine/targeting.js";
 
 const testHeroes = [
   {
@@ -41,26 +48,6 @@ const testEnemies = [
     statusEffects: [],
   },
 ];
-
-const findCharacter = (heroes, name) => {
-  const character = heroes.find((hero) => {
-    return hero.name === name;
-  });
-  return character;
-};
-
-const selectRandomTarget = (characters) => {
-  const isAnyoneAlive = hasSurvivor(characters);
-  if (!isAnyoneAlive) {
-    return null;
-  }
-  const livingHeroes = characters.filter(
-    (character) => character.isAlive === true,
-  );
-  const randomHeroesIndex = Math.floor(Math.random() * livingHeroes.length);
-  const randomHero = livingHeroes[randomHeroesIndex];
-  return randomHero;
-};
 
 const hasEnoughMana = (character, manaCost) => {
   return character.mana >= manaCost;
@@ -346,18 +333,6 @@ const reviveCharacter = (heroes, name) => {
   return target;
 };
 
-const hasSurvivor = (heroes) => {
-  const isAnyoneAlive = heroes.some((hero) => {
-    return hero.isAlive === true;
-  });
-  return isAnyoneAlive;
-};
-
-const isEveryoneAlive = (heroes) => {
-  const allAlive = heroes.every((hero) => hero.isAlive === true);
-  return allAlive;
-};
-
 const getTotalHealth = (heroes) => {
   const totalHealth = heroes.reduce((sum, hero) => sum + hero.health, 0);
   return totalHealth;
@@ -368,19 +343,6 @@ const getPartyHealthPercentage = (heroes) => {
   const totalMaxHealth = heroes.reduce((sum, hero) => sum + hero.maxHealth, 0);
   const healthPercentage = (currentHealth / totalMaxHealth) * 100;
   return healthPercentage;
-};
-
-const getMostInjuredCharacter = (heroes) => {
-  const livingHeroes = heroes.filter((hero) => hero.isAlive === true);
-  if (livingHeroes.length === 0) {
-    return undefined;
-  }
-  const mostInjured = livingHeroes.reduce((min, hero) => {
-    const minHealthRatio = min.health / min.maxHealth;
-    const heroHealthRatio = hero.health / hero.maxHealth;
-    return minHealthRatio > heroHealthRatio ? hero : min;
-  }, livingHeroes[0]);
-  return mostInjured;
 };
 
 const autoHeal = (heroes, amount) => {
