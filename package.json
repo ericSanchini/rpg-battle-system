@@ -4,7 +4,7 @@
   "description": "This is a battle system for an RPG I'm putting together for my portfolio.",
   "main": "jsPractis.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
