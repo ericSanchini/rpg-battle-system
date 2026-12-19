@@ -1,4 +1,6 @@
-export const party = [
+import { createCharacter } from "./characterFactory.js";
+
+const party = [
   {
     name: "Eric",
     health: 500,
@@ -73,7 +75,7 @@ export const party = [
   },
 ];
 
-export const enemies = [
+const enemies = [
   {
     name: "Goblin",
     health: 200,
@@ -123,3 +125,7 @@ export const enemies = [
     statusEffects: [],
   },
 ];
+
+export const createParty = () => party.map(createCharacter);
+
+export const createEnemies = () => enemies.map(createCharacter);

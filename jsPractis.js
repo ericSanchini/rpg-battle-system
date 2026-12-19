@@ -1,10 +1,10 @@
-import { enemies, party } from "./src/data/characters.js";
+import { createParty, createEnemies } from "./src/data/characters.js";
 import { formatBattleLog } from "./src/events/eventFormatters.js";
 import { simulateBattle } from "./src/engine/battle.js";
 
-const battleLog = simulateBattle(party, enemies, 100);
-const formattedBattleLog = formatBattleLog(battleLog);
+const party = createParty();
+const enemies = createEnemies();
 
-console.log(formattedBattleLog.join("\n"));
-console.log(battleLog.length === formattedBattleLog.length);
-console.log(!formattedBattleLog.includes("Invalid battle event."));
+const battleLog = simulateBattle(party, enemies, 100);
+
+console.log(formatBattleLog(battleLog));
