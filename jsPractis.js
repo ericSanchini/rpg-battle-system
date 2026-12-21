@@ -8,3 +8,4 @@ const enemies = createEnemies();
 const battleLog = simulateBattle(party, enemies, 100);
 
 console.log(formatBattleLog(battleLog));
+console.log(simulateBattle(party, enemies, 100));

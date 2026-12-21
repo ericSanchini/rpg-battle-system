@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import assert from "node:assert/strict";
+
 import { takeDamage, heal } from "../src/engine/health.js";
 import { createParty } from "../src/data/characters.js";
 
